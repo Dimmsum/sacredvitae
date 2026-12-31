@@ -1,25 +1,26 @@
-"use client";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useStore } from "@/lib/store";
+import { CancelButton } from "@/components/CancelButton";
 import { Missing, PageHead } from "@/components/ui";
-import { longDate } from "@/lib/format";
+import { bookingByToken } from "@/lib/server/queries";
+import { longDate, today } from "@/lib/format";
 
-export default function Cancel() {
-  const { id } = useParams<{ id: string }>();
-  const { data, cancelSignup } = useStore();
-  const s = data.signups.find((x) => x.id === id);
-  const e = data.events.find((x) => x.id === s?.eventId);
-  if (!s || !e) return <Missing what="booking" href="/events" />;
-  const gone = s.status === "cancelled";
+// The link is a private key to one booking: don't leak it to other sites.
+export const metadata = { title: "Your booking", referrer: "no-referrer" as const };
+
+export default async function Cancel({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const b = await bookingByToken(id);
+  if (!b) return <Missing what="booking" href="/events" />;
+  const gone = b.status === "cancelled";
+  const past = !!b.date && b.date < today();
   return (
     <div className="wrap section narrow center">
-      <PageHead eyebrow={gone ? "All done" : "Change of plans"} title={gone ? "Your spot is" : "Free up"} accent={gone ? "released." : "your spot?"} lede={`${e.title} · ${longDate(e.date)}`} />
+      <PageHead eyebrow={gone ? "All done" : past ? "That one has passed" : "Change of plans"} title={gone ? "Your spot is" : past ? "Nothing to" : "Free up"} accent={gone ? "released." : past ? "cancel." : "your spot?"} lede={`${b.title} · ${longDate(b.date)}`} />
       <div className="row">
-        {gone ? <Link className="btn" href="/events">See what&rsquo;s on</Link> : (
+        {gone || past ? <Link className="btn" href="/events">See what&rsquo;s on</Link> : (
           <>
-            <button type="button" className="btn" onClick={() => cancelSignup(s.id)}>Yes, cancel my spot</button>
-            <Link className="btn-o" href={`/events/${e.id}`}>Keep my spot</Link>
+            <CancelButton token={id} />
+            <Link className="btn-o" href={`/events/${b.slug}`}>Keep my spot</Link>
           </>
         )}
       </div>

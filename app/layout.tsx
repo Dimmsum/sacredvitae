@@ -5,8 +5,7 @@ import "@fontsource-variable/figtree";
 import "@fontsource/caveat/500.css";
 import "./design.css";
 import "./globals.css";
-import { StoreProvider } from "@/lib/store";
-import { RoleSwitch } from "@/components/RoleSwitch";
+import { ToastProvider } from "@/lib/toast";
 
 export const metadata: Metadata = {
   title: { default: "Sacred Vitae", template: "%s · Sacred Vitae" },
@@ -15,14 +14,14 @@ export const metadata: Metadata = {
   icons: { icon: "/brand/logo.png" },
 };
 
+// Every page reads live data, so nothing is prerendered at build time.
+export const dynamic = "force-dynamic";
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body className="sv">
-        <StoreProvider>
-          {children}
-          <RoleSwitch />
-        </StoreProvider>
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );

@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useStore } from "@/lib/store";
+import type { Site } from "@/lib/types";
+import { Icon } from "./Icon";
 
 export function SiteHeader({ overlay }: { overlay?: boolean }) {
   const path = usePathname();
@@ -14,14 +15,45 @@ export function SiteHeader({ overlay }: { overlay?: boolean }) {
             <Link key={t} href={`/${t.toLowerCase()}`} className="nl" aria-current={path.startsWith(`/${t.toLowerCase()}`) ? "page" : undefined}>{t}</Link>
           ))}
         </nav>
-        <Link className={`${overlay ? "btn-l" : "btn"} sm cta`} href="/events">Save your spot</Link>
+        <div className="row" style={{ flexWrap: "nowrap", gap: 10 }}>
+          {overlay && <Link className="searchbtn" href="/journal" aria-label="Search the journal"><Icon name="search" size={18} /></Link>}
+          <Link className={`${overlay ? "btn-l" : "btn"} sm cta`} href="/events">Save your spot</Link>
+        </div>
       </div>
     </header>
   );
 }
 
-export function SiteFooter() {
-  const { site } = useStore().data;
+export function HeaderUnlessHome() {
+  return usePathname() === "/" ? null : <SiteHeader />;
+}
+
+/** The landing page has its own footer design. */
+function HomeFooter({ site }: { site: Site }) {
+  return (
+    <footer className="homefoot">
+      <div className="wrap top">
+        <Link href="/" aria-label="Sacred Vitae home" className="logo"><img src="/brand/logo.png" alt="" /><span>sacred<br />vitae</span></Link>
+        <nav aria-label="Footer">
+          <Link className="flink" href="/journal"><Icon name="book" size={17} />Journal</Link>
+          <Link className="flink" href="/events"><Icon name="calendar" size={17} />Events</Link>
+          <Link className="flink" href="/about"><Icon name="camera" size={17} />About</Link>
+          <Link className="flink" href="/about#contact"><Icon name="mail" size={17} />Contact</Link>
+          <Link className="flink" href="/privacy">Privacy</Link>
+          <Link className="flink" href="/admin/sign-in">Owner sign in</Link>
+        </nav>
+      </div>
+      <div className="wrap base">
+        <p>© {new Date().getFullYear()} Sacred Vitae. All rights reserved.</p>
+        {site.instagram && <p>Instagram · {site.instagram}</p>}
+      </div>
+    </footer>
+  );
+}
+
+export function SiteFooter({ site }: { site: Site }) {
+  const home = usePathname() === "/";
+  if (home) return <HomeFooter site={site} />;
   return (
     <footer className="foot">
       <div className="wrap inner">

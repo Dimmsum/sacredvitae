@@ -44,7 +44,7 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
   );
 }
 
-const tone: Record<string, string> = { published: "ok", going: "ok", scheduled: "vi", featured: "vi", waitlist: "wait", full: "wait", draft: "off", archived: "off", cancelled: "off" };
+const tone: Record<string, string> = { published: "ok", going: "ok", scheduled: "vi", featured: "vi", waitlist: "wait", full: "wait", draft: "off", archived: "off", cancelled: "off", sent: "ok", logged: "off", queued: "wait", failed: "wait" };
 export const Status = ({ s }: { s: string }) => <span className={`st ${tone[s] ?? "off"}`}>{s[0].toUpperCase() + s.slice(1)}</span>;
 
 export function Chips<T extends string>({ options, value, onChange }: { options: readonly T[]; value: T; onChange: (v: T) => void }) {
@@ -79,20 +79,7 @@ export function Missing({ what, href }: { what: string; href: string }) {
   );
 }
 
-/** Shrinks an uploaded picture so it fits in browser storage for the demo. */
-export function UploadButton({ label, onPick, multiple }: { label: string; onPick: (dataUrl: string, name: string) => void; multiple?: boolean }) {
-  async function read(file: File) {
-    const bmp = await createImageBitmap(file);
-    const k = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    onPick(c.toDataURL("image/jpeg", 0.72), file.name.replace(/\.\w+$/, ""));
-  }
-  return (
-    <label className="btn-o sm upload">
-      {label}
-      <input type="file" accept="image/*" multiple={multiple} onChange={async (e) => { for (const f of Array.from(e.target.files ?? [])) await read(f); e.target.value = ""; }} />
-    </label>
-  );
-}
+/** Hidden from people; bots tend to fill it in, and the server then rejects the form. */
+export const Honeypot = () => (
+  <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: -9999, width: 1, height: 1, opacity: 0 }} />
+);

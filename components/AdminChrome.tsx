@@ -1,20 +1,21 @@
 "use client";
+import { SignOutButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { noOrphan } from "@/lib/format";
 
-const nav = [["Overview", "/admin"], ["Events", "/admin/events"], ["Journal", "/admin/journal"], ["Photos", "/admin/photos"], ["People", "/admin/people"], ["Site", "/admin/site"]];
+const nav = [["Overview", "/admin"], ["Events", "/admin/events"], ["Journal", "/admin/journal"], ["Photos", "/admin/photos"], ["People", "/admin/people"], ["Messages", "/admin/messages"], ["Site", "/admin/site"]];
 
-export function AdminHeader() {
+export function AdminHeader({ email, unread }: { email: string; unread: number }) {
   const path = usePathname();
   return (
     <header className="abar">
       <div className="wrap row" style={{ justifyContent: "space-between", paddingTop: 10 }}>
         <span className="row"><img src="/brand/logo.png" alt="" width={40} height={40} /><span style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 24 }}>Sacred Vitae studio</span></span>
-        <span className="row" style={{ gap: 24 }}><Link className="flink" href="/">View website</Link><Link className="flink" href="/admin/sign-in">Sign out</Link></span>
+        <span className="row" style={{ gap: 24 }}><Link className="flink" href="/">View website</Link><span className="hint" style={{ color: "#E6DDF0" }}>{email}</span><SignOutButton redirectUrl="/"><button type="button" className="textbtn" style={{ color: "#FCF8EE" }}>Sign out</button></SignOutButton></span>
       </div>
       <nav aria-label="Studio" className="wrap anav">
-        {nav.map(([t, h]) => <Link key={h} href={h} className={`an ${(h === "/admin" ? path === h : path.startsWith(h)) ? "on" : ""}`}>{t}</Link>)}
+        {nav.map(([t, h]) => <Link key={h} href={h} className={`an ${(h === "/admin" ? path === h : path.startsWith(h)) ? "on" : ""}`}>{t}{h === "/admin/messages" && unread > 0 ? ` (${unread})` : ""}</Link>)}
       </nav>
     </header>
   );

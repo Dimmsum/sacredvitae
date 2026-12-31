@@ -1,10 +1,11 @@
-"use client";
-import { useStore } from "@/lib/store";
 import { PageHead, Reveal } from "@/components/ui";
 import { noOrphan } from "@/lib/format";
+import { getSite } from "@/lib/server/queries";
 
-export default function Privacy() {
-  const { site } = useStore().data;
+export const metadata = { title: "Privacy" };
+
+export default async function Privacy() {
+  const site = await getSite();
   const parts = [
     ["What we collect", site.privacy],
     ["Why we collect it", "To hold your spot, tell you about changes and reply to your messages."],

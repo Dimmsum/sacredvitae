@@ -47,9 +47,8 @@ a:hover .zoom .photo, a.zoom:hover .photo { transform: scale(1.045); }
   .cards > :last-child:nth-child(3n+1) figure .photo, .cards > :last-child:nth-child(3n+1) .card .photo { max-height: 420px; }
 }
 @media (max-width: 980px) { .cards > * { flex-basis: calc((100% - 28px) / 2); } }
-@media (max-width: 640px) { .cards > * { flex-basis: 100%; } .section { padding-top: 56px; padding-bottom: 56px; } .cover { aspect-ratio: 4 / 3 !important; }
-  .roles { grid-template-columns: 76px 76px 40px; right: 10px; bottom: 10px; } .roles .thumb { width: 76px; } }
-.stats { display: grid; gap: 20px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 640px) { .cards > * { flex-basis: 100%; } .section { padding-top: 56px; padding-bottom: 56px; } .cover { aspect-ratio: 4 / 3 !important; } }
+.stats { display: grid; gap: 20px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @media (max-width: 900px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .stat b { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 56px; line-height: 1; }
 
@@ -92,10 +91,6 @@ a:hover .zoom .photo, a.zoom:hover .photo { transform: scale(1.045); }
 .dialog::backdrop { background: rgba(31,20,48,.55); }
 .dialog[open] { animation: rise .35s cubic-bezier(.2,.7,.2,1) backwards; }
 
-.roles { position: fixed; z-index: 40; right: 16px; bottom: 16px; display: grid; grid-template-columns: 96px 96px 44px; padding: 5px; background: #121412; border-radius: 999px; box-shadow: 0 12px 30px rgba(0,0,0,.25); }
-.roles button { position: relative; min-height: 40px; border: 0; background: none; color: #FCF8EE; font: 600 13px inherit; cursor: pointer; border-radius: 999px; }
-.roles .thumb { position: absolute; left: 5px; top: 5px; width: 96px; height: 40px; border-radius: 999px; background: #5E3F86; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
-.roles .reset { font-size: 18px; }
 body.sv { padding-bottom: 0; }
 footer.foot { padding-bottom: 64px; }
 main.studio { padding-bottom: 110px; }
@@ -141,3 +136,35 @@ main.studio { padding-bottom: 110px; }
 .studio > .split > .main, .studio > form > .split > .main { display: flex; flex-direction: column; gap: 20px; }
 .side.stack { gap: 20px; }
 .abar .flink { min-height: 44px; }
+
+/* Story body, both in the editor and on the site */
+.prose { display: block; overflow-wrap: break-word; }
+.prose > :not(:first-child) { margin-top: 22px; }
+.prose h1, .prose h2, .prose h3 { margin-bottom: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; line-height: 1.12; color: #121412; }
+.prose h1 { font-size: 46px; }
+.prose h2 { font-size: 34px; }
+.prose h3 { font-size: 26px; }
+.prose ul, .prose ol { margin-bottom: 0; padding-left: 26px; }
+.prose li > p { margin: 0; }
+.prose img { display: block; max-width: 100%; height: auto; }
+.prose hr { border: 0; border-top: 1px solid rgba(18,20,18,.18); }
+.prose mark { color: inherit; }
+
+/* Writing editor */
+.editor { border: 1px solid rgba(18,20,18,.25); background: #fff; }
+.toolbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 2px; align-items: center; padding: 6px 8px; background: #F6F0E2; border-bottom: 1px solid rgba(18,20,18,.18); }
+.tb { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 8px; border: 0; border-radius: 4px; background: none; color: #121412; font: 500 14px inherit; cursor: pointer; }
+.tb:hover { background: #EEE8F4; }
+.tb.on { background: #DDD0EC; }
+.tb:disabled { opacity: .35; cursor: default; }
+.ts { height: 34px; border: 1px solid transparent; border-radius: 4px; background: none; font: 500 14px inherit; cursor: pointer; max-width: 160px; }
+.ts:hover { background: #EEE8F4; }
+.sep { width: 1px; height: 22px; margin: 0 6px; background: rgba(18,20,18,.18); }
+.swatch { position: relative; }
+.swatch input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.linkbar { display: flex; flex: 1 0 100%; gap: 8px; padding-top: 6px; }
+.editor .tiptap { min-height: 460px; padding: 28px 32px; outline: none; }
+.editor:focus-within { border-color: #5E3F86; }
+.searchbtn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid rgba(252,248,238,.5); }
+.sv .searchbtn { color: #FCF8EE; }
+@media (max-width: 600px) { .searchbtn { display: none; } }

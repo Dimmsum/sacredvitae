@@ -1,14 +1,13 @@
-"use client";
-import { usePathname } from "next/navigation";
-import { SiteHeader, SiteFooter } from "@/components/SiteChrome";
+import { HeaderUnlessHome, SiteFooter } from "@/components/SiteChrome";
+import { getSite } from "@/lib/server/queries";
 
-export default function SiteLayout({ children }: { children: React.ReactNode }) {
-  const home = usePathname() === "/";
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const site = await getSite();
   return (
     <>
-      {!home && <SiteHeader />}
+      <HeaderUnlessHome />
       <main>{children}</main>
-      <SiteFooter />
+      <SiteFooter site={site} />
     </>
   );
 }

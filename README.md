@@ -1,30 +1,41 @@
 # Sacred Vitae
 
-Front end only MVP, built with Next.js (App Router). No backend: all data is made up and lives in your browser.
+Next.js (App Router), Postgres, Clerk for the owner's sign-in. Requirements: [REQUIREMENTS.md](REQUIREMENTS.md).
+
+## Run locally
 
 ```bash
 npm install
-npm run dev   # http://localhost:3000
+cp .env.example .env.local   # then set ADMIN_EMAILS
+npm run db:up                # Postgres in OrbStack, on port 54329
+npm run db:migrate
+npm run db:seed              # optional sample content, local only
+npm run dev                  # http://localhost:3000, studio at /admin
 ```
 
-## Demo controls
+With no Clerk keys set, `npm run dev` in a normal terminal creates temporary development keys by itself ("keyless mode"). It does not do this in CI or other automated shells, and never in production builds. To keep a setup, claim the app from the prompt Clerk shows, or put your own keys in `.env.local`.
 
-The pill at the bottom right switches between **Visitor** and **Owner** views of the page you are on. `↺` resets the demo data.
+`npm test` runs the booking, access-control and admin tests against the local database. It refuses any other host.
 
-## What is simulated
+## Going to Supabase
 
-Sign-ups, capacity and waitlist, cancellations, confirmation and reminder emails, owner sign-in, the contact form and photo uploads. Nothing is sent anywhere. CSV downloads are real files of the demo data.
+1. `supabase init` (once), `supabase link`, then `supabase db push` to apply `supabase/migrations`.
+2. Set `DATABASE_URL` to the **Transaction pooler** connection string.
+3. Set `ADMIN_EMAILS`, the two Clerk keys, `SITE_URL`, and `RESEND_API_KEY` with `EMAIL_FROM` if email should be delivered.
+4. Fill in the Site screen in the studio. The sample content is never seeded into Supabase.
 
-The owner pages have **no real protection**. Add authentication and server-side checks before any real person's details go near this.
+Row level security is on with no policies, so Supabase's public API cannot read any table. The app connects from the server only. Any new table needs `enable row level security` in its migration.
 
 ## Layout
 
 | Path | What is there |
 | --- | --- |
 | `app/(site)` | Visitor pages |
-| `app/admin` | Owner studio |
-| `lib/store.tsx` | The demo "backend"; replace with real API calls |
-| `lib/seed.ts` | Dummy data |
-| `app/design.css`, `app/globals.css` | Design tokens, type scale, layout, motion |
+| `app/admin/(studio)` | Owner studio |
+| `lib/actions` | Everything that changes data |
+| `lib/server` | Database, booking rules, email, access check |
+| `supabase/migrations` | Schema |
 
-Photos live in `public/photos`.
+Every admin page and admin action calls `requireAdmin()`. Keep it that way for new ones.
+
+Uploaded pictures are stored in the `media` table. Moving them to Supabase Storage is a later step.
