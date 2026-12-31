@@ -27,4 +27,4 @@ The owner pages have **no real protection**. Add authentication and server-side 
 | `lib/seed.ts` | Dummy data |
 | `app/design.css`, `app/globals.css` | Design tokens, type scale, layout, motion |
 
-Photos are not committed. See `public/photos/README.md`.
+Photos live in `public/photos`.

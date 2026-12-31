@@ -4,6 +4,3 @@ out/
 *.tsbuildinfo
 .env*
 .DS_Store
-# Photos of real people: kept out of the public repo until the owner agrees.
-public/photos/*
-!public/photos/README.md
