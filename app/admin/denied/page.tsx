@@ -1,6 +1,6 @@
-import { SignOutButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { SignOutButton } from "@/components/AuthButtons";
 import { adminState } from "@/lib/server/auth";
 
 export default async function Denied() {
@@ -12,7 +12,7 @@ export default async function Denied() {
       <h1 className="h2">This account has <em>no access.</em></h1>
       <p className="lede">The studio is only for the site owner. If that is you, sign in with the owner&rsquo;s email.</p>
       <div className="row">
-        <SignOutButton redirectUrl="/admin/sign-in"><button type="button" className="btn">Use another account</button></SignOutButton>
+        <SignOutButton to="/admin/sign-in" label="Use another account" className="btn" />
         <Link className="btn-o" href="/">Back to the website</Link>
       </div>
     </main>

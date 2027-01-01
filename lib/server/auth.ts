@@ -1,16 +1,31 @@
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { betterAuth } from "better-auth";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { Pool } from "pg";
 import { cache } from "react";
+
+const globalForAuth = globalThis as unknown as { authPool?: Pool };
+
+// Google is the only way in. Don't enable email and password without email verification:
+// anyone could then register the owner's address and pass the allowlist.
+export const auth = betterAuth({
+  database: (globalForAuth.authPool ??= new Pool({ connectionString: process.env.DATABASE_URL, max: 3 })),
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID ?? "",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+      prompt: "select_account",
+    },
+  },
+});
 
 const allowlist = () => (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 
 /** The signed-in admin's email, or null. An empty allowlist lets nobody in. */
 export const adminState = cache(async () => {
-  const { userId } = await auth();
-  if (!userId) return { signedIn: false as const, admin: null };
-  const user = await currentUser();
-  const primary = user?.primaryEmailAddress;
-  const email = primary?.verification?.status === "verified" ? primary.emailAddress.toLowerCase() : null;
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return { signedIn: false as const, admin: null };
+  const email = session.user.emailVerified ? session.user.email.toLowerCase() : null;
   return { signedIn: true as const, admin: email && allowlist().includes(email) ? email : null };
 });
 

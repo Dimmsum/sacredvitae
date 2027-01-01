@@ -18,7 +18,7 @@ Signed off 31 December 2026. No earlier written requirements existed; these come
 - **V6** [New] Spam and rate limits on both public forms.
 
 ## Admin access
-- **A1** Sign-in through Clerk.
+- **A1** Sign-in with Google, through Better Auth.
 - **A2** Only emails on an allowlist can see or change anything in the admin area, checked on the server.
 
 ## Admin features
@@ -34,12 +34,12 @@ Signed off 31 December 2026. No earlier written requirements existed; these come
 
 ## Emails
 - **E1** Confirmation, waitlist, moved-up, cancellation and reminder emails are recorded in the database.
-- **E2** They are only delivered once a Resend key and sending address are added. Reminders are sent when the owner presses the button, not automatically.
+- **E2** They are only delivered once a Gmail app password, or a Resend key and sending address, is added. Reminders are sent when the owner presses the button, not automatically.
 
 ## Not included
 Online payments, visitor accounts, newsletters, multiple admin roles, and deploying to Supabase or a host.
 
 ## Decisions
 1. Admin allowlist starts with the developer's email (set in `ADMIN_EMAILS`).
-2. Uploaded images are stored in the database for now; Supabase Storage later.
+2. Uploaded images go to Supabase Storage when it is configured, and to the database otherwise (local development).
 3. Time zone is Jamaica for event dates and scheduled posts.

@@ -1,3 +1,4 @@
+import nodemailer from "nodemailer";
 import { sql, type Db } from "./db";
 import { longDate, time } from "../format";
 
@@ -29,31 +30,51 @@ export async function queueEmails(db: Db, drafts: Draft[]) {
   return ids;
 }
 
-/** Sends queued emails through Resend. Without a key they are marked "logged" and nothing leaves the app. */
-export async function deliver(ids: string[]) {
-  if (!ids.length) return;
+type Message = { id: string; to_email: string; subject: string; body: string };
+
+/** Gmail if it is set up, otherwise Resend, otherwise null and nothing is sent. */
+function mailer(): ((m: Message) => Promise<void>) | null {
+  const user = process.env.GMAIL_USER;
+  // Google shows app passwords in groups of four with spaces.
+  const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+  if (user && pass) {
+    const smtp = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass }, connectionTimeout: 10_000, socketTimeout: 10_000 });
+    return async (m) => { await smtp.sendMail({ from: { name: "Sacred Vitae", address: user }, to: m.to_email, subject: m.subject, text: m.body }); };
+  }
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
-  if (!key || !from) {
+  if (!key || !from) return null;
+  return async (m) => {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": m.id },
+      body: JSON.stringify({ from, to: [m.to_email], subject: m.subject, text: m.body }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  };
+}
+
+export const emailEnabled = () => mailer() !== null;
+
+/** Sends queued emails. Without a provider they are marked "logged" and nothing leaves the app. */
+export async function deliver(ids: string[]) {
+  if (!ids.length) return;
+  const send = mailer();
+  if (!send) {
     await sql`update emails set status = 'logged' where id in ${sql(ids)} and status = 'queued'`;
     return;
   }
-  const rows = await sql<{ id: string; to_email: string; subject: string; body: string }[]>`
+  const rows = await sql<Message[]>`
     select id, to_email, subject, body from emails where id in ${sql(ids)} and status in ('queued','failed')`;
   for (const m of rows) {
     try {
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": m.id },
-        body: JSON.stringify({ from, to: [m.to_email], subject: m.subject, text: m.body }),
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      await send(m);
       await sql`update emails set status = 'sent', sent_at = now(), error = null where id = ${m.id}`;
     } catch (err) {
       await sql`update emails set status = 'failed', error = ${String(err).slice(0, 500)} where id = ${m.id}`;
     }
-    // Resend's default limit is a few requests a second.
+    // Both providers throttle bursts.
     await new Promise((r) => setTimeout(r, 550));
   }
 }

@@ -6,8 +6,9 @@ import { z } from "zod";
 import { sql, type Tx } from "../server/db";
 import { requireAdmin } from "../server/auth";
 import { admit, book, BookingError, cancelBooking, lockEvent, promote } from "../server/bookings";
-import { deliver, queueEmails } from "../server/email";
+import { deliver, queueEmails, emailEnabled } from "../server/email";
 import { cleanStory } from "../server/sanitize";
+import { bucketEnabled, putInBucket } from "../server/storage";
 import { isUuid } from "../server/queries";
 import { longDate, today } from "../format";
 
@@ -225,8 +226,7 @@ export async function emailAttendees(input: unknown): Promise<Result> {
     });
     after(() => deliver(ids));
     if (!ids.length) return fail("No one to email yet.");
-    const live = process.env.RESEND_API_KEY && process.env.EMAIL_FROM;
-    return { ok: true, message: live ? `Sending to ${ids.length}.` : `Recorded ${ids.length} in the email log. No email provider is set up, so nothing was sent.` };
+    return { ok: true, message: emailEnabled() ? `Sending to ${ids.length}.` : `Recorded ${ids.length} in the email log. No email provider is set up, so nothing was sent.` };
   });
 }
 
@@ -308,6 +308,11 @@ export async function uploadImage(form: FormData): Promise<Result<{ src: string 
   // Trust the file's contents, not the type the browser claims.
   const mime = kinds.find(([, is]) => is(data))?.[0];
   if (!mime) return fail("Use a JPG, PNG or WebP picture.");
+  if (bucketEnabled()) {
+    const name = `${crypto.randomUUID()}.${mime.split("/")[1].replace("jpeg", "jpg")}`;
+    await putInBucket(name, mime, data);
+    return { ok: true, src: `/api/media/${name}`, message: "Uploaded." };
+  }
   const [r] = await sql`insert into media (filename, mime, data) values (${file.name.slice(0, 200)}, ${mime}, ${data}) returning id`;
   return { ok: true, src: `/api/media/${r.id}`, message: "Uploaded." };
 }
