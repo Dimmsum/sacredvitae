@@ -17,6 +17,9 @@ div.about { display: flex; flex-direction: column; gap: clamp(72px, 8.4vw, 120px
 .about .ab-portrait { object-position: center 8%; }
 .about .ab-mat { aspect-ratio: 1 / .96; }
 .about .zoom:hover .photo { transform: scale(1.035); }
+.ab-row .ab-group { grid-column: 2; }
+.about .ab-group .photo { aspect-ratio: 4 / 3; object-position: center 68%; }
+.ab-group + .ab-col { grid-column: 2; margin-top: 40px; }
 .ab-sign .ab-col { grid-column: 2; align-items: flex-start; gap: 28px; margin-top: calc(clamp(72px, 8.4vw, 120px) * -.55); }
 .sig { display: block; font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 76px; line-height: 1.05; color: #5E3F86; }
 .ab-contact { padding: 112px 0; }
@@ -34,6 +37,8 @@ div.about { display: flex; flex-direction: column; gap: clamp(72px, 8.4vw, 120px
   .ab-in { padding-bottom: 12px; }
   .ab-row:first-child { padding-top: 48px; }
   .ab-sign .ab-col { grid-column: 1; }
+  .ab-row .ab-group, .ab-group + .ab-col { grid-column: 1; }
+  .ab-group + .ab-col { margin-top: 0; }
   .ab-contact { padding: 72px 0; }
 }
 .ab-contact .ab-form .hint { color: #5F5C56; }

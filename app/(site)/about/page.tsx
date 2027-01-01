@@ -55,6 +55,7 @@ export default function About() {
 
         <section className="ab-row">
           <h2>A community for everyone</h2>
+          <div className="zoom ab-group"><Photo src="/photos/friends.jpg" alt="A large group resting on their mats at a rooftop class" /></div>
           <Reveal className="ab-col">
             <p>What began as a passion project has become so much more. SacredVitae is a community for everyone, no matter colour, class or creed, who believes that showing up for yourself allows you to care for others the way you ought to.</p>
             <p>It’s for those who want to build routines that help them become the person they’ve always imagined, alongside others with similar goals.</p>
