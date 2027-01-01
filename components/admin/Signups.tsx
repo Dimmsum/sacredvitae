@@ -3,7 +3,7 @@ import { useState } from "react";
 import { addSignup, admitSignup, emailAttendees, removeSignup, setAttended } from "@/lib/actions/admin";
 import type { Signup, SVEvent } from "@/lib/types";
 import { Studio, Table, downloadCsv } from "@/components/AdminChrome";
-import { Chips, Confirm, Field, Status } from "@/components/ui";
+import { Chips, Confirm, Field, IconAction, Status } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { longDate, regNo, stamp, time } from "@/lib/format";
 
@@ -75,7 +75,7 @@ export function Signups({ e, all }: { e: SVEvent; all: Signup[] }) {
         <div key="r" className="row" style={{ flexWrap: "nowrap" }}>
           {s.status === "waitlist" && e.status !== "cancelled" && e.status !== "archived" && <button type="button" className="textbtn" disabled={busy} onClick={() => give(s)}>Give a spot</button>}
           {s.status === "cancelled" && e.status !== "cancelled" && e.status !== "archived" && <button type="button" className="textbtn" disabled={busy} onClick={() => run(admitSignup(s.id, false))}>Restore</button>}
-          {s.status !== "cancelled" && <button type="button" className="textbtn" onClick={() => setDialog({ kind: "remove", s })}>Remove</button>}
+          {s.status !== "cancelled" && <IconAction icon="trash" danger label={`Remove ${s.name}`} onClick={() => setDialog({ kind: "remove", s })} />}
         </div>,
       ] }))} />
       {dialog?.kind === "remove" && <Confirm title={`Remove ${dialog.s.name}?`} text="Their spot opens up and the next person on the waitlist moves in. They are emailed that the booking was cancelled." action="Remove" onClose={() => setDialog(null)} onConfirm={() => run(removeSignup(dialog.s.id))} />}
