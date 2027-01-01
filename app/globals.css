@@ -176,3 +176,29 @@ main.studio { padding-bottom: 110px; }
 .tbl tr.expands { cursor: pointer; }
 .tbl tr.detail > td { background: #FCF8EE; padding: 20px 16px; }
 .rowtoggle { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 44px; }
+
+/* Icon actions in studio lists */
+.iactions { display: flex; gap: 6px; }
+.ibtn { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 999px; border: 1px solid rgba(18,20,18,.18); background: #FFFFFF; color: #121412; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.sv a.ibtn { color: #121412; }
+.sv a.ibtn:hover, .ibtn:hover { background: #5E3F86; border-color: #5E3F86; color: #FFFFFF; }
+.ibtn.danger:hover { background: #8C2F23; border-color: #8C2F23; }
+.ibtn:disabled { opacity: .4; cursor: default; }
+
+/* Expanded event: how full it is, then who is coming */
+.edetail { display: flex; flex-direction: column; gap: 22px; max-width: 980px; }
+.edetail-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 32px; }
+.edetail-count { margin: 0; display: flex; align-items: baseline; gap: 10px; }
+.edetail-count b { font: 400 52px/1 'Instrument Serif', Georgia, serif; color: #43295F; }
+.meter { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: rgba(94,63,134,.13); }
+.meter i { background: #5E3F86; }
+.meter i.guest { background: #B39BD3; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; color: #3B3A36; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend li::before { content: ""; width: 10px; height: 10px; border-radius: 999px; background: var(--dot); }
+.guestlist { list-style: none; margin: 0; padding: 0; background: #FFFFFF; border: 1px solid rgba(18,20,18,.1); border-radius: 14px; }
+.guestlist li { display: grid; grid-template-columns: 96px minmax(0,1.2fr) minmax(0,1.2fr) 88px; gap: 6px 20px; align-items: center; padding: 14px 18px; font-size: 14px; }
+.guestlist li + li { border-top: 1px solid rgba(18,20,18,.08); }
+@media (max-width: 700px) { .guestlist li { grid-template-columns: minmax(0,1fr) auto; } }
+.sv a.latest { color: #3B3A36; text-decoration: none; }
+.sv a.latest:hover { color: #5E3F86; }

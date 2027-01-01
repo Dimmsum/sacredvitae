@@ -88,8 +88,8 @@ export async function overview() {
   const day = today();
   const [events, latest, activity, [counts]] = await Promise.all([
     sql<SVEvent[]>`select ${eventCols} from events e where e.status = 'published' and e.event_date >= ${day} order by e.event_date, e.start_time`,
-    sql<{ id: string; name: string; status: string; title: string }[]>`
-      select s.id, s.name, s.status, e.title from signups s join events e on e.id = s.event_id
+    sql<{ id: string; name: string; status: string; title: string; eventId: string }[]>`
+      select s.id, s.name, s.status, e.title, e.id as "eventId" from signups s join events e on e.id = s.event_id
       where s.status <> 'cancelled' order by s.created_at desc limit 5`,
     sql<{ id: string; summary: string; actor: string; createdAt: string }[]>`
       select id::text, summary, actor, to_json(created_at)#>>'{}' as "createdAt" from admin_activity order by id desc limit 6`,

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Studio, Table } from "@/components/AdminChrome";
-import { Reveal } from "@/components/ui";
+import { IconAction, Reveal } from "@/components/ui";
 import { requireAdmin } from "@/lib/server/auth";
 import { overview } from "@/lib/server/queries";
 import { founder } from "@/lib/content";
@@ -25,13 +25,13 @@ export default async function Overview() {
       <div className="split">
         <div className="main">
           <h2 className="h3">Coming up</h2>
-          <Table head={["Event", "Date", "Spots", ""]} empty="No upcoming events yet." rows={o.events.map((e) => ({ key: e.id, cells: [e.title, shortDate(e.date), <div key="s">{e.taken} of {e.capacity}<div className="bar" style={{ width: 120 }}><i style={{ width: `${Math.min(100, (e.taken / e.capacity) * 100)}%` }} /></div></div>, <Link key="l" className="tlink" href={`/admin/events/${e.id}/signups`}>Sign-ups</Link>] }))} />
+          <Table head={["Event", "Date", "Spots", ""]} empty="No upcoming events yet." rows={o.events.map((e) => ({ key: e.id, cells: [<Link key="t" className="tlink" href={`/admin/events?open=${e.id}`}><strong>{e.title}</strong></Link>, shortDate(e.date), <div key="s">{e.taken} of {e.capacity}<div className="bar" style={{ width: 120 }}><i style={{ width: `${Math.min(100, (e.taken / e.capacity) * 100)}%` }} /></div></div>, <IconAction key="l" icon="people" label={`See who is coming to ${e.title}`} href={`/admin/events?open=${e.id}`} />] }))} />
         </div>
         <div className="side stack">
           <Reveal className="card">
             <h2 className="h3">Latest sign-ups</h2>
             {o.latest.length === 0 && <p className="small">None yet.</p>}
-            {o.latest.map((s) => <p key={s.id} className="small"><strong>{s.name}</strong><br />{s.title}{s.status === "waitlist" && " · waitlist"}</p>)}
+            {o.latest.map((s) => <Link key={s.id} className="small latest" href={`/admin/events?open=${s.eventId}`}><strong>{s.name}</strong><br />{s.title}{s.status === "waitlist" && " · waitlist"}</Link>)}
           </Reveal>
           <Reveal className="card">
             <h2 className="h3">Recent activity</h2>

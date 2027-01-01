@@ -3,7 +3,8 @@ import { requireAdmin } from "@/lib/server/auth";
 import { allEvents } from "@/lib/server/queries";
 import { today } from "@/lib/format";
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
   await requireAdmin();
-  return <EventsList events={await allEvents()} today={today()} />;
+  const { open } = await searchParams;
+  return <EventsList key={open} events={await allEvents()} today={today()} initialOpen={open} />;
 }

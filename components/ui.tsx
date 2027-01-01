@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { noOrphan } from "@/lib/format";
+import { Icon, type IconName } from "./Icon";
 
 /** Fades content up as it scrolls into view. `i` staggers siblings. */
 export function Reveal({ children, i = 0, className = "", style }: { children: React.ReactNode; i?: number; className?: string; style?: React.CSSProperties }) {
@@ -83,3 +84,10 @@ export function Missing({ what, href }: { what: string; href: string }) {
 export const Honeypot = () => (
   <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: -9999, width: 1, height: 1, opacity: 0 }} />
 );
+
+/** An icon-only action. The label is its tooltip and what screen readers announce. */
+export function IconAction({ icon, label, href, onClick, disabled, danger }: { icon: IconName; label: string; href?: string; onClick?: () => void; disabled?: boolean; danger?: boolean }) {
+  const props = { className: `ibtn ${danger ? "danger" : ""}`, title: label, "aria-label": label };
+  const icn = <Icon name={icon} size={18} />;
+  return href ? <Link {...props} href={href}>{icn}</Link> : <button {...props} type="button" disabled={disabled} onClick={onClick}>{icn}</button>;
+}

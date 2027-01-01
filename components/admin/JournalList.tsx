@@ -4,7 +4,7 @@ import { useState } from "react";
 import { deletePost, setPostArchived } from "@/lib/actions/admin";
 import type { Post, PostStatus } from "@/lib/types";
 import { Studio, Table } from "@/components/AdminChrome";
-import { Chips, Confirm, Status } from "@/components/ui";
+import { Chips, Confirm, IconAction, Status } from "@/components/ui";
 import { useAction } from "@/components/useAction";
 import { shortDate } from "@/lib/format";
 
@@ -19,14 +19,14 @@ export function AdminStories({ posts, today }: { posts: Post[]; today: string })
   return (
     <Studio title="Journal" sub="Write, schedule and tidy your stories." actions={<Link className="btn sm" href="/admin/journal/new">New story</Link>}>
       <Chips options={tabs} value={tab} onChange={setTab} />
-      <Table head={["Story", "Topic", "Status", "Date", "Home page", "", "", ""]} rows={list.map((p) => ({ key: p.id, cells: [
+      <Table head={["Story", "Topic", "Status", "Date", "Home page", "Actions"]} rows={list.map((p) => ({ key: p.id, cells: [
         p.title, p.topic, <Status key="s" s={shown(p)} />, p.date ? shortDate(p.date) : "–",
         p.featured ? <Status key="f" s="featured" /> : shown(p) === "published" ? "Listed" : "Hidden",
-        <Link key="e" className="tlink" href={`/admin/journal/${p.id}`}>Edit</Link>,
-        p.status === "archived"
-          ? <button key="a" type="button" className="btn-o sm" disabled={busy} onClick={() => run(setPostArchived(p.id, false))}>Restore</button>
-          : <button key="a" type="button" className="btn-o sm" disabled={busy} onClick={() => run(setPostArchived(p.id, true))}>Archive</button>,
-        <button key="d" type="button" className="textbtn" onClick={() => setDoomed(p)}>Delete</button>,
+        <div key="m" className="iactions">
+          <IconAction icon="edit" label={`Edit ${p.title}`} href={`/admin/journal/${p.id}`} />
+          <IconAction icon={p.status === "archived" ? "restore" : "archive"} label={`${p.status === "archived" ? "Restore" : "Archive"} ${p.title}`} disabled={busy} onClick={() => run(setPostArchived(p.id, p.status !== "archived"))} />
+          <IconAction icon="trash" danger label={`Delete ${p.title}`} onClick={() => setDoomed(p)} />
+        </div>,
       ] }))} />
       {doomed && <Confirm title="Delete this story?" text={`“${doomed.title}” is removed for good.`} action="Delete story" onClose={() => setDoomed(null)} onConfirm={() => run(deletePost(doomed.id))} />}
     </Studio>
