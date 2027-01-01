@@ -10,7 +10,7 @@ export function EventView({ e, preview }: { e: SVEvent; preview?: boolean }) {
   const closed = past || e.status === "cancelled" || !e.open || (full && !e.waitlist);
   return (
     <div className="wrap section tight">
-      <Link className="tlink" href={preview ? `/admin/events/${e.id}` : "/events"}>← {preview ? "Back to editing" : "All events"}</Link>
+      <Link className="tlink" href={preview ? `/admin/events/${e.id}` : "/events"}>← {preview ? "Back to editing" : "Back to all events"}</Link>
       {preview && <p className="st wait" style={{ alignSelf: "flex-start" }}>Preview: only you can see this</p>}
       <PageHead eyebrow={e.kind} title={e.title} lede={e.blurb} />
       <Reveal><Photo src={e.cover} alt={e.title} ratio="21 / 9" className="cover" /></Reveal>

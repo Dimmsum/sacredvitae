@@ -1,0 +1,40 @@
+/* About page, from the About board of the design canvas. */
+.about h1, .about h2 { margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; color: #121412; letter-spacing: -.01em; text-wrap: balance; }
+.about p { margin: 0; white-space: pre-line; }
+div.about { display: flex; flex-direction: column; gap: clamp(72px, 8.4vw, 120px); padding-bottom: 128px; }
+.ab-row { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); column-gap: 80px; align-items: start; padding-left: max(40px, calc((100% - 1240px) / 2)); }
+.ab-row h1 { font-size: clamp(60px, 6.4vw, 92px); line-height: .96; }
+.ab-row h1 em { display: block; }
+.ab-row h2 { font-size: 46px; line-height: 1.05; position: sticky; top: 40px; }
+.ab-row h1 em, .ab-row h2 em { color: #5E3F86; }
+.ab-col { max-width: 680px; display: flex; flex-direction: column; gap: 24px; padding-right: 40px; }
+.ab-col p { font-size: 20px; line-height: 1.75; color: #2B2B28; }
+.ab-in { display: flex; flex-direction: column; gap: 28px; padding-bottom: 8px; }
+.ab-in h2 { position: static; }
+.ab-in p { font-size: 21px; line-height: 1.6; color: #2B2B28; max-width: 360px; }
+.ab-end { align-items: end; }
+.about .ab-portrait, .about .ab-mat { aspect-ratio: 1; }
+.about .ab-portrait { object-position: center 8%; }
+.about .ab-mat { aspect-ratio: 1 / .96; }
+.about .zoom:hover .photo { transform: scale(1.035); }
+.ab-sign .ab-col { grid-column: 2; align-items: flex-start; gap: 28px; margin-top: calc(clamp(72px, 8.4vw, 120px) * -.55); }
+.sig { display: block; font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 76px; line-height: 1.05; color: #5E3F86; }
+.ab-contact { padding: 112px 0; }
+.ab-contact .ab-in p { font-size: 17px; }
+.ab-contact .ab-in .details { font-size: 16px; overflow-wrap: anywhere; }
+.ab-contact .ab-form { max-width: 720px; }
+.ab-contact .ab-form p { font-size: 13px; line-height: 1.5; }
+.ab-contact .ab-form .h3 { font-size: 30px; line-height: 1.2; }
+
+@media (max-width: 900px) {
+  .ab-row { grid-template-columns: minmax(0, 1fr); row-gap: 24px; padding-left: 20px; }
+  .ab-row h2 { position: static; font-size: 38px; }
+  .ab-col, .ab-in { padding-right: 20px; }
+  .ab-col p { font-size: 18px; }
+  .ab-in { padding-bottom: 12px; }
+  .ab-row:first-child { padding-top: 48px; }
+  .ab-sign .ab-col { grid-column: 1; }
+  .ab-contact { padding: 72px 0; }
+}
+.ab-contact .ab-form .hint { color: #5F5C56; }
+.ab-contact .ab-form .err { color: #9B2C2C; }

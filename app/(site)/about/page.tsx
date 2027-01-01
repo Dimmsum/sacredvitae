@@ -1,38 +1,59 @@
+import Link from "next/link";
 import { ContactForm } from "@/components/ContactForm";
-import { PageHead, Photo, Reveal } from "@/components/ui";
+import { Icon } from "@/components/Icon";
+import { Photo, Reveal } from "@/components/ui";
 import { getSite } from "@/lib/server/queries";
+import { parseStory } from "@/lib/story";
 import { noOrphan } from "@/lib/format";
+import "./about.css";
 
 export const metadata = { title: "About" };
 
+/** *Starred* words are set in the violet italic. */
+const accent = (text: string) => text.split(/\*(.+?)\*/).map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part));
+const para = (text: string, i: number) => <p key={i}>{noOrphan(text)}</p>;
+
 export default async function About() {
   const site = await getSite();
+  const { headline, intro, sections } = parseStory(site.story);
+  // The one section with a starred heading sits beside the second photo.
+  const feature = sections.findIndex((s) => s.heading.includes("*"));
   return (
     <>
-      <div className="wrap section">
-        <PageHead eyebrow="About" title="Care," accent="made sacred." lede="Sacred Vitae is a beauty and wellness space in Jamaica, named for the spirit of the lignum vitae." />
-        <div className="split" style={{ alignItems: "flex-start" }}>
-          <Reveal className="side"><Photo src={site.portrait} alt={site.founder} ratio="4 / 5" label="Portrait of the founder" /></Reveal>
-          <Reveal className="main stack" i={1}>
-            <h2 className="h2">About <em>SacredVitae</em></h2>
-            <div className="prose">{site.story.split(/\n\s*\n/).map((p, i) => <p key={i} style={{ whiteSpace: "pre-line" }}>{noOrphan(p)}</p>)}</div>
+      <div className="about">
+        <section className="ab-row ab-end">
+          <div className="ab-in hero-in">
+            <h1>{accent(headline || `Hi, I’m *${site.founder}.*`)}</h1>
+            {intro.map(para)}
+          </div>
+          <div className="zoom"><Photo src={site.portrait || "/photos/about-portrait.jpg"} alt={`${site.founder}, founder of Sacred Vitae`} className="ab-portrait" /></div>
+        </section>
+        {sections.map((s, i) => i === feature ? (
+          <Reveal key={i} className="ab-row ab-end">
+            <div className="ab-in"><h2>{accent(s.heading)}</h2>{s.paras.map(para)}</div>
+            <div className="zoom"><Photo src="/photos/about-mat.jpg" alt={`${site.founder} on a black mat, lifting one leg behind her`} className="ab-mat" /></div>
           </Reveal>
-        </div>
+        ) : (
+          <section key={i} className="ab-row">
+            <h2>{accent(s.heading)}</h2>
+            <Reveal className="ab-col">{s.paras.map(para)}</Reveal>
+          </section>
+        ))}
+        <section className="ab-row ab-sign">
+          <Reveal className="ab-col">
+            <p>With love,<span className="sig">{site.founder}</span></p>
+            <Link className="btn" href="/events">Come move with me <Icon name="arrow" /></Link>
+          </Reveal>
+        </section>
       </div>
-      <section className="sand">
-        <div className="wrap section">
-          <PageHead as="h2" title="What we" accent="hold close." />
-          <div className="cards">{site.values.filter((v) => v.title).map((v, i) => <Reveal key={i} i={i}><div className="card lift"><h3 className="h3">{v.title}</h3><p className="body">{noOrphan(v.text)}</p></div></Reveal>)}</div>
-        </div>
-      </section>
-      <section id="contact" className="wrap section">
-        <div className="split">
-          <Reveal className="side stack">
-            <h2 className="h2">Say <em>hello.</em></h2>
-            <p className="lede">Questions, collaborations or a venue to share? Write&nbsp;to&nbsp;us.</p>
-            <p className="small">{site.email}<br />{site.phone}<br />{site.instagram}<br />Kingston, Jamaica</p>
+      <section id="contact" className="about sand ab-contact">
+        <div className="ab-row">
+          <Reveal className="ab-in">
+            <h2>Say hello</h2>
+            <p>Questions, collaborations or a venue to share? Write&nbsp;to&nbsp;us.</p>
+            <p className="details">{[site.email, site.phone, site.instagram && `Instagram ${site.instagram}`, "Kingston, Jamaica"].filter(Boolean).join("\n")}</p>
           </Reveal>
-          <Reveal className="main" i={1}><ContactForm /></Reveal>
+          <Reveal className="ab-col ab-form" i={1}><ContactForm /></Reveal>
         </div>
       </section>
     </>

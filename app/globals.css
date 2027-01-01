@@ -16,6 +16,9 @@ p, li, .lede, .body, .small { text-wrap: pretty; }
 .section.tight { padding-top: 40px; padding-bottom: 48px; gap: 28px; }
 .sand { background: #F6F0E2; }
 .narrow { max-width: 820px; }
+.sv .cancelwrap { max-width: 720px; padding-top: 120px; padding-bottom: 120px; }
+.cancelwrap .card { align-items: flex-start; }
+.card.flush { padding: 0; gap: 0; align-self: flex-start; }
 .stack { display: flex; flex-direction: column; gap: 16px; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .between { justify-content: space-between; align-items: flex-end; }

@@ -61,11 +61,13 @@ export function RegisterForm({ e }: { e: SVEvent }) {
             </form>
           )}
         </div>
-        <Reveal className="side card" i={1}>
+        <Reveal className="side card flush" i={1}>
           <Photo src={e.cover} ratio="4 / 3" />
+          <div className="stack" style={{ padding: 24, gap: 8 }}>
           <p className="h4">{e.title}</p>
           <p className="small">{longDate(e.date)} · {time(e.start)}<br />{e.venue}<br />{e.price}</p>
-          <Status s={spotsLabel(e).text} />
+          <p><Status s={spotsLabel(e).text} /></p>
+          </div>
         </Reveal>
       </div>
     </div>
