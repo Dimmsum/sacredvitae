@@ -9,8 +9,9 @@ import { admit, book, BookingError, cancelBooking, lockEvent, promote } from "..
 import { deliver, queueEmails, emailEnabled } from "../server/email";
 import { cleanStory } from "../server/sanitize";
 import { bucketEnabled, putInBucket } from "../server/storage";
-import { isUuid } from "../server/queries";
-import { longDate, today } from "../format";
+import { eventSignups, isUuid } from "../server/queries";
+import { longDate, regNo, today } from "../format";
+import type { Signup } from "../types";
 
 export type Result<T = unknown> = ({ ok: true; message: string } & T) | { ok: false; error: string };
 
@@ -53,7 +54,7 @@ const EventInput = z.object({
   date, start: clock, end: clock, venue: text(200), price: text(100),
   capacity: z.number().int().min(1).max(10000),
   cover: image, pastPhotos: z.array(image.min(1)).max(60),
-  status: z.enum(["draft", "published", "cancelled"]),
+  status: z.enum(["draft", "published", "cancelled", "archived"]),
   open: z.boolean(), guests: z.boolean(), waitlist: z.boolean(), featured: z.boolean(),
 });
 
@@ -69,8 +70,8 @@ export async function saveEvent(input: unknown): Promise<Result<{ id: string; sl
     const result = await sql.begin(async (tx) => {
       let before: { status: string } | undefined;
       if (e.id) before = await lockEvent(tx, e.id);
-      // Cancelling goes through cancelEvent so attendees are told.
-      const status = before?.status === "cancelled" && e.status === "cancelled" ? "cancelled" : e.status === "cancelled" ? "draft" : e.status;
+      // Cancelling and archiving have their own actions; saving can only keep either one.
+      const status = (e.status === "cancelled" || e.status === "archived") && before?.status !== e.status ? "draft" : e.status;
       const featured = status === "published" && e.featured;
       if (featured) await tx`update events set featured = false where featured`;
       const row = {
@@ -102,6 +103,7 @@ export async function cancelEvent(eventId: string): Promise<Result> {
     const ids = await sql.begin(async (tx) => {
       const e = await lockEvent(tx, eventId);
       if (e.status === "cancelled") return [];
+      if (e.status === "archived") throw new BookingError("Restore this event before cancelling it.");
       await tx`update events set status = 'cancelled', featured = false, updated_at = now() where id = ${eventId}`;
       const people = e.date >= today()
         ? await tx<{ name: string; email: string }[]>`select name, email from signups where event_id = ${eventId} and status <> 'cancelled'`
@@ -135,15 +137,36 @@ export async function duplicateEvent(eventId: string): Promise<Result<{ id: stri
   });
 }
 
+/** Hiding or removing an event must not silently strand people who still expect it to happen. */
+async function assertNoOneWaiting(tx: Tx, e: { id: string; status: string; date: string }) {
+  if (e.status === "cancelled" || e.status === "archived" || (e.date && e.date < today())) return;
+  const [r] = await tx`select 1 from signups where event_id = ${e.id} and status <> 'cancelled' limit 1`;
+  if (r) throw new BookingError("People are signed up. Cancel the event first so they are told.");
+}
+
+export async function setEventArchived(eventId: string, archived: boolean): Promise<Result> {
+  const actor = await requireAdmin();
+  if (!id.safeParse(eventId).success) return fail("Unknown event.");
+  return guard(async () =>
+    sql.begin(async (tx): Promise<Result> => {
+      const e = await lockEvent(tx, eventId);
+      if (archived === (e.status === "archived")) return { ok: true, message: "Saved." };
+      if (archived) await assertNoOneWaiting(tx, e);
+      if (archived) await tx`update events set status = 'archived', archived_from = status, featured = false, updated_at = now() where id = ${eventId}`;
+      else await tx`update events set status = case when archived_from = 'cancelled' then 'cancelled' else 'draft' end, updated_at = now() where id = ${eventId}`;
+      await log(tx, actor, `${archived ? "Archived" : "Restored"} event "${e.title}"`);
+      return { ok: true, message: archived ? "Archived." : "Restored." };
+    }),
+  );
+}
+
 export async function deleteEvent(eventId: string): Promise<Result> {
   const actor = await requireAdmin();
   if (!id.safeParse(eventId).success) return fail("Unknown event.");
   return guard(async () =>
     sql.begin(async (tx): Promise<Result> => {
       const e = await lockEvent(tx, eventId);
-      const [{ n }] = await tx`select count(*)::int as n from signups where event_id = ${eventId}`;
-      if (e.status === "published" || (e.status === "draft" && n > 0))
-        return fail("Only drafts with no sign-ups, or cancelled events, can be deleted.");
+      await assertNoOneWaiting(tx, e);
       await tx`delete from events where id = ${eventId}`;
       await log(tx, actor, `Deleted event "${e.title}"`);
       return { ok: true, message: "Event deleted." };
@@ -161,6 +184,12 @@ const Walkin = z.object({
   guest: text(120),
 });
 
+export async function listSignups(eventId: string): Promise<Result<{ signups: Signup[] }>> {
+  await requireAdmin();
+  if (!id.safeParse(eventId).success) return fail("Unknown event.");
+  return { ok: true, message: "Loaded.", signups: [...(await eventSignups(eventId))] };
+}
+
 export async function addSignup(input: unknown): Promise<Result> {
   const actor = await requireAdmin();
   const p = Walkin.safeParse(input);
@@ -169,7 +198,7 @@ export async function addSignup(input: unknown): Promise<Result> {
     const r = await book(p.data.eventId, p.data, "admin");
     after(() => deliver(r.emailIds));
     await log(sql, actor, `Added ${p.data.name} to an event`);
-    return { ok: true, message: r.status === "going" ? "Added." : "Full, so added to the waitlist." };
+    return { ok: true, message: `${r.status === "going" ? "Added." : "Full, so added to the waitlist."} ${regNo(r.ticket)}` };
   });
 }
 
@@ -284,8 +313,8 @@ export async function deletePost(postId: string): Promise<Result> {
   const actor = await requireAdmin();
   if (!id.safeParse(postId).success) return fail("Unknown story.");
   return guard(async () => {
-    const [r] = await sql`delete from posts where id = ${postId} and status = 'archived' returning title`;
-    if (!r) return fail("Archive a story before deleting it.");
+    const [r] = await sql`delete from posts where id = ${postId} returning title`;
+    if (!r) return fail("That story no longer exists.");
     await log(sql, actor, `Deleted story "${r.title}"`);
     return { ok: true, message: "Story deleted." };
   });

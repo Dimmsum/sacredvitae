@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { cancelEvent, saveEvent } from "@/lib/actions/admin";
+import { cancelEvent, deleteEvent, saveEvent, setEventArchived } from "@/lib/actions/admin";
 import type { EventStatus, SVEvent } from "@/lib/types";
 import { Studio } from "@/components/AdminChrome";
 import { Confirm, Field, Photo } from "@/components/ui";
@@ -14,7 +14,7 @@ export function EventEditor({ initial }: { initial: SVEvent }) {
   const { run, busy, toast } = useAction();
   const [e, setE] = useState(initial);
   const [saved, setSaved] = useState(initial);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<"cancel" | "archive" | "delete" | null>(null);
   const dirty = JSON.stringify(e) !== JSON.stringify(saved);
   useUnsaved(dirty);
   const set = <K extends keyof SVEvent>(k: K, v: SVEvent[K]) => setE((x) => ({ ...x, [k]: v }));
@@ -34,15 +34,20 @@ export function EventEditor({ initial }: { initial: SVEvent }) {
   );
   const published = saved.status === "published";
   const cancelled = saved.status === "cancelled";
+  const archived = saved.status === "archived";
+
+  async function leave(action: ReturnType<typeof cancelEvent>) {
+    if (await run(action)) { setSaved(e); router.replace("/admin/events"); }
+  }
 
   return (
     <Studio title={initial.id ? "Edit event" : "New event"}
-      sub={(published ? "This event is live." : cancelled ? "This event was cancelled. Publish to bring it back." : "This event is a draft. Publish when ready.") + (dirty ? " You have unsaved changes." : "")}
+      sub={(published ? "This event is live." : cancelled ? "This event was cancelled. Publish to bring it back." : archived ? "This event is archived and hidden from the site. Publish to bring it back." : "This event is a draft. Publish when ready.") + (dirty ? " You have unsaved changes." : "")}
       actions={<>
         {e.id && <Link className="btn-o sm" href={`/admin/events/${e.id}/signups`}>Sign-ups ({initial.taken})</Link>}
         {published
           ? <button type="button" className="btn-o sm" disabled={busy} onClick={() => save("draft")}>Unpublish</button>
-          : !cancelled && <button type="button" className="btn-o sm" disabled={busy} onClick={() => save("draft")}>Save draft</button>}
+          : !cancelled && <button type="button" className="btn-o sm" disabled={busy} onClick={() => save("draft")}>{archived ? "Restore as draft" : "Save draft"}</button>}
         <button type="button" className="btn-o sm" disabled={busy} onClick={() => save(e.status, true)}>{published ? "Save and preview" : "Preview"}</button>
         <button type="button" className="btn sm" disabled={busy} onClick={() => save("published")}>{published ? "Publish changes" : "Publish"}</button>
       </>}>
@@ -78,13 +83,19 @@ export function EventEditor({ initial }: { initial: SVEvent }) {
           </div>
         </div>
       </div>
-      {e.id && !cancelled && (
+      {e.id && (
         <div className="card row" style={{ flexDirection: "row", justifyContent: "space-between" }}>
-          <p className="small">Cancelling emails everyone who signed up.</p>
-          <button type="button" className="btn-o sm" disabled={busy} onClick={() => setAsking(true)}>Cancel this event</button>
+          <p className="small">Cancelling emails everyone who signed up. Archiving hides the event from the site. Deleting removes it for good.</p>
+          <div className="row">
+            {!cancelled && !archived && <button type="button" className="btn-o sm" disabled={busy} onClick={() => setAsking("cancel")}>Cancel this event</button>}
+            {!archived && <button type="button" className="btn-o sm" disabled={busy} onClick={() => setAsking("archive")}>Archive</button>}
+            <button type="button" className="textbtn" disabled={busy} onClick={() => setAsking("delete")}>Delete</button>
+          </div>
         </div>
       )}
-      {asking && <Confirm title="Cancel this event?" text="Everyone going or on the waitlist is emailed. Unsaved edits are not kept." action="Cancel event" onClose={() => setAsking(false)} onConfirm={async () => { if (await run(cancelEvent(e.id))) { setSaved(e); router.push("/admin/events"); } }} />}
+      {asking === "cancel" && <Confirm title="Cancel this event?" text="Everyone going or on the waitlist is emailed. Unsaved edits are not kept." action="Cancel event" onClose={() => setAsking(null)} onConfirm={() => leave(cancelEvent(e.id))} />}
+      {asking === "archive" && <Confirm title="Archive this event?" text="It is hidden from the site, including its past photos. Unsaved edits are not kept." action="Archive event" onClose={() => setAsking(null)} onConfirm={() => leave(setEventArchived(e.id, true))} />}
+      {asking === "delete" && <Confirm title="Delete this event?" text="The event, its past photos and any bookings on it are removed for good." action="Delete event" onClose={() => setAsking(null)} onConfirm={() => leave(deleteEvent(e.id))} />}
     </Studio>
   );
 }

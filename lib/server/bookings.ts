@@ -30,8 +30,8 @@ export async function promote(tx: Tx, eventId: string) {
   const e = await lockEvent(tx, eventId);
   if (e.status !== "published" || e.date < today()) return [];
   let used = await seatsTaken(tx, eventId);
-  const waiting = await tx<{ id: string; name: string; email: string; guest_name: string; cancel_token: string }[]>`
-    select id, name, email, guest_name, cancel_token from signups
+  const waiting = await tx<{ id: string; name: string; email: string; guest_name: string; cancel_token: string; ticket: number }[]>`
+    select id, name, email, guest_name, cancel_token, ticket_no::int as ticket from signups
     where event_id = ${eventId} and status = 'waitlist' order by created_at, id`;
   const drafts: Draft[] = [];
   for (const s of waiting) {
@@ -39,7 +39,7 @@ export async function promote(tx: Tx, eventId: string) {
     if (used + need > e.capacity) continue;
     used += need;
     await tx`update signups set status = 'going' where id = ${s.id}`;
-    drafts.push(bookingEmail("promoted", e, { name: s.name, email: s.email, token: s.cancel_token }));
+    drafts.push(bookingEmail("promoted", e, { name: s.name, email: s.email, token: s.cancel_token, ticket: s.ticket, guest: s.guest_name }));
   }
   return queueEmails(tx, drafts);
 }
@@ -53,19 +53,24 @@ export async function book(eventId: string, p: NewBooking, source: "web" | "admi
     if (source === "web" && (e.status !== "published" || !e.open || e.date < today()))
       throw new BookingError("Sign-ups for this event are closed.");
     if (e.status === "cancelled") throw new BookingError("This event was cancelled.");
+    if (e.status === "archived") throw new BookingError("This event is archived.");
     if (source === "web" && p.guest && !e.guests) throw new BookingError("This event does not allow guests.");
     const email = p.email.trim().toLowerCase();
     const [dupe] = await tx`select 1 from signups where event_id = ${eventId} and email = ${email} and status <> 'cancelled'`;
     if (dupe) throw new BookingError("That email already has a spot for this event.");
-    const fits = (await seatsTaken(tx, eventId)) + (p.guest ? 2 : 1) <= e.capacity;
-    if (!fits && !e.waitlist) throw new BookingError("Sorry, this event is full.");
+    const guest = p.guest.trim();
+    // A pair can never fit a one-spot event, so they would wait forever.
+    if (guest && e.capacity < 2) throw new BookingError("This event only has room for one person per booking.");
+    const taken = await seatsTaken(tx, eventId);
+    const fits = taken + (guest ? 2 : 1) <= e.capacity;
+    if (!fits && !e.waitlist) throw new BookingError(guest && taken < e.capacity ? "There is only one spot left, so there is no room for a guest." : "Sorry, this event is full.");
     const status = fits ? ("going" as const) : ("waitlist" as const);
-    const [row] = await tx<{ id: string; cancel_token: string }[]>`
+    const [row] = await tx<{ id: string; cancel_token: string; ticket: number }[]>`
       insert into signups (event_id, name, email, phone, guest_name, status, source)
-      values (${eventId}, ${p.name.trim()}, ${email}, ${p.phone.trim()}, ${p.guest.trim()}, ${status}, ${source})
-      returning id, cancel_token`;
-    const emailIds = await queueEmails(tx, [bookingEmail(fits ? "confirmation" : "waitlist", e, { name: p.name.trim(), email, token: row.cancel_token })]);
-    return { status, email, token: row.cancel_token, emailIds };
+      values (${eventId}, ${p.name.trim()}, ${email}, ${p.phone.trim()}, ${guest}, ${status}, ${source})
+      returning id, cancel_token, ticket_no::int as ticket`;
+    const emailIds = await queueEmails(tx, [bookingEmail(fits ? "confirmation" : "waitlist", e, { name: p.name.trim(), email, token: row.cancel_token, ticket: row.ticket, guest })]);
+    return { status, email, token: row.cancel_token, ticket: row.ticket, emailIds };
   });
 }
 
@@ -78,11 +83,11 @@ export async function cancelBooking(where: { id: string } | { token: string }, o
     if (!found) throw new BookingError("We could not find that booking.");
     const e = await lockEvent(tx, found.event_id);
     if (!opts.allowPast && e.date && e.date < today()) throw new BookingError("This gathering has already passed.");
-    const [s] = await tx<{ name: string; email: string; cancel_token: string }[]>`
+    const [s] = await tx<{ name: string; email: string; cancel_token: string; ticket: number; guest_name: string }[]>`
       update signups set status = 'cancelled', cancelled_at = now(), attended = false
-      where id = ${found.id} and status <> 'cancelled' returning name, email, cancel_token`;
+      where id = ${found.id} and status <> 'cancelled' returning name, email, cancel_token, ticket_no::int as ticket, guest_name`;
     if (!s) return { emailIds: [] as string[] };
-    const released = await queueEmails(tx, [bookingEmail("cancelled_booking", e, { name: s.name, email: s.email, token: s.cancel_token })]);
+    const released = await queueEmails(tx, [bookingEmail("cancelled_booking", e, { name: s.name, email: s.email, token: s.cancel_token, ticket: s.ticket, guest: s.guest_name })]);
     return { emailIds: [...released, ...(await promote(tx, found.event_id))] };
   });
 }
@@ -93,16 +98,17 @@ export async function admit(signupId: string, force: boolean) {
     const [found] = await tx`select event_id from signups where id = ${signupId}`;
     if (!found) throw new BookingError("We could not find that booking.");
     const e = await lockEvent(tx, found.event_id);
-    const [s] = await tx<{ name: string; email: string; guest_name: string; status: string; cancel_token: string }[]>`
-      select name, email, guest_name, status, cancel_token from signups where id = ${signupId}`;
+    const [s] = await tx<{ name: string; email: string; guest_name: string; status: string; cancel_token: string; ticket: number }[]>`
+      select name, email, guest_name, status, cancel_token, ticket_no::int as ticket from signups where id = ${signupId}`;
     if (s.status === "going") return { status: "going" as const, emailIds: [] as string[] };
     if (e.status === "cancelled") throw new BookingError("This event was cancelled.");
+    if (e.status === "archived") throw new BookingError("This event is archived.");
     const [dupe] = await tx`select 1 from signups where event_id = ${e.id} and email = ${s.email} and status <> 'cancelled' and id <> ${signupId}`;
     if (dupe) throw new BookingError("That email already has another booking for this event.");
     const fits = (await seatsTaken(tx, e.id)) + (s.guest_name ? 2 : 1) <= e.capacity;
     const status = fits || force ? ("going" as const) : ("waitlist" as const);
     await tx`update signups set status = ${status}, cancelled_at = null where id = ${signupId}`;
-    const emailIds = status === s.status ? [] : await queueEmails(tx, [bookingEmail(status === "going" ? "promoted" : "waitlist", e, { name: s.name, email: s.email, token: s.cancel_token })]);
+    const emailIds = status === s.status ? [] : await queueEmails(tx, [bookingEmail(status === "going" ? "promoted" : "waitlist", e, { name: s.name, email: s.email, token: s.cancel_token, ticket: s.ticket, guest: s.guest_name })]);
     return { status, emailIds };
   });
 }

@@ -21,6 +21,8 @@ export function time(t: string) {
 }
 /** Today's date in Jamaica, as YYYY-MM-DD, wherever the server runs. */
 export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(new Date());
+/** A booking's registration number as people see it. */
+export const regNo = (n: number) => `SV-${String(n).padStart(5, "0")}`;
 export const readTime = (html: string) => `${Math.max(1, Math.round(html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length / 200))} min read`;
 /** A scheduled post goes live once its date arrives. */
 export const isLive = (p: { status: string; date: string }) => p.status === "published" || (p.status === "scheduled" && p.date <= today());

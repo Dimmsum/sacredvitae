@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Fragment } from "react";
 import { SignOutButton } from "@/components/AuthButtons";
 import { noOrphan } from "@/lib/format";
 
@@ -33,13 +34,19 @@ export function Studio({ title, accent, sub, actions, children }: { title: strin
   );
 }
 
-export function Table({ head, rows, empty = "Nothing here yet." }: { head: string[]; rows: { key: string; cells: React.ReactNode[] }[]; empty?: string }) {
+export function Table({ head, rows, empty = "Nothing here yet." }: { head: string[]; rows: { key: string; cells: React.ReactNode[]; detail?: React.ReactNode; onToggle?: () => void }[]; empty?: string }) {
   return (
     <div className="scroll">
       <table className="tbl">
         <thead><tr>{head.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
         <tbody>
-          {rows.map((r) => <tr key={r.key}>{r.cells.map((c, i) => <td key={i}>{c}</td>)}</tr>)}
+          {rows.map((r) => (
+            <Fragment key={r.key}>
+              {/* Clicking anywhere on the row opens it, except on its own links and buttons. */}
+              <tr className={r.onToggle ? "expands" : undefined} onClick={(x) => { if (!(x.target as HTMLElement).closest("a,button,input")) r.onToggle?.(); }}>{r.cells.map((c, i) => <td key={i}>{c}</td>)}</tr>
+              {r.detail && <tr className="detail"><td colSpan={head.length}>{r.detail}</td></tr>}
+            </Fragment>
+          ))}
           {!rows.length && <tr><td colSpan={head.length}>{empty}</td></tr>}
         </tbody>
       </table>

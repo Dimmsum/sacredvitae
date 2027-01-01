@@ -82,3 +82,27 @@ test("story HTML keeps formatting and drops anything executable", () => {
   for (const keep of ["text-align:center", "font-size:24px", "color:rgb(1, 2, 3)", "Instrument Serif", '<img src="/api/media/abc"']) assert.ok(out.includes(keep), `${keep} missing from ${out}`);
   for (const gone of ["<script", "onerror", "evil.test", "javascript:", "background-image"]) assert.ok(!out.includes(gone), `${gone} survived: ${out}`);
 });
+
+test("guests take a second seat, and a pair is never split", async () => {
+  const open = await event(3, { waitlist: false });
+  await book(open, person(20, "Friend"), "web");
+  await assert.rejects(book(open, person(21, "Friend"), "web"), /only one spot left/);
+  assert.equal((await book(open, person(21), "web")).status, "going");
+
+  const queued = await event(3);
+  await book(queued, person(22, "Friend"), "web");
+  assert.equal((await book(queued, person(23, "Friend"), "web")).status, "waitlist");
+
+  await assert.rejects(book(await event(1), person(24, "Friend"), "web"), /one person per booking/);
+});
+
+test("each booking gets its own registration number, quoted in the email with the guest", async () => {
+  const id = await event(4);
+  const a = await book(id, person(30, "Pal"), "web");
+  const b = await book(id, person(31), "web");
+  assert.notEqual(a.ticket, b.ticket);
+  const [mail] = await sql`select body from emails where to_email = ${person(30).email}`;
+  assert.match(mail.body, new RegExp(`SV-0*${a.ticket}\\b`));
+  assert.match(mail.body, /your guest, Pal/);
+  assert.match(mail.body, new RegExp(`/ticket/${a.token}`));
+});

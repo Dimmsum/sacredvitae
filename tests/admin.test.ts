@@ -73,14 +73,27 @@ test("events: create, edit, promote on more spots, duplicate, cancel, delete", a
 
   const copy = await ok(actions.duplicateEvent(made.id));
   assert.equal((await q.eventById(copy.id))!.status, "draft");
-  assert.equal((await actions.deleteEvent(made.id)).ok, false, "published events cannot be deleted");
+  assert.equal((await actions.deleteEvent(made.id)).ok, false, "people are still expecting it");
+  assert.equal((await actions.setEventArchived(made.id, true)).ok, false, "people are still expecting it");
   await ok(actions.cancelEvent(made.id));
   await flush();
   const [{ n }] = await sql`select count(*)::int as n from emails where event_id = ${made.id} and kind = 'event_cancelled' and status = 'logged'`;
   assert.equal(n, 2);
   assert.equal(await q.publicEvent(made.slug).then((x) => x?.status), "cancelled");
+  await ok(actions.setEventArchived(made.id, true));
+  assert.equal(await q.publicEvent(made.slug), undefined);
+  assert.equal((await actions.cancelEvent(made.id)).ok, false);
+  assert.equal((await actions.addSignup({ eventId: made.id, name: "C", email: mail("c"), phone: "", guest: "" })).ok, false);
+  await ok(actions.saveEvent({ ...event, id: made.id, status: "archived" }));
+  assert.equal((await q.eventById(made.id))!.status, "archived", "editing keeps it archived");
+  await ok(actions.setEventArchived(made.id, false));
+  assert.equal((await q.eventById(made.id))!.status, "cancelled", "a cancelled event stays cancelled");
+  await ok(actions.setEventArchived(made.id, true));
   await ok(actions.deleteEvent(made.id));
   await ok(actions.deleteEvent(copy.id));
+
+  const empty = await ok(actions.saveEvent(event));
+  await ok(actions.deleteEvent(empty.id));
 });
 
 test("journal: draft stays private, scheduling, publishing, archive and delete", async () => {
@@ -94,10 +107,12 @@ test("journal: draft stays private, scheduling, publishing, archive and delete",
   assert.equal((await ok(actions.savePost({ ...post, id: made.id, status: "published" }))).status, "published");
   assert.equal(await live(), true);
   assert.equal((await actions.savePost({ ...post, id: made.id, bodyHtml: "<p></p>", status: "published" })).ok, false);
-  assert.equal((await actions.deletePost(made.id)).ok, false);
   await ok(actions.setPostArchived(made.id, true));
   assert.equal(await live(), false);
   await ok(actions.deletePost(made.id));
+  const published = await ok(actions.savePost({ ...post, status: "published" }));
+  await ok(actions.deletePost(published.id));
+  assert.equal(await q.postById(published.id), undefined);
 });
 
 test("uploads: the real file type is checked", async () => {

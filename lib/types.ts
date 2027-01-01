@@ -1,4 +1,4 @@
-export type EventStatus = "published" | "draft" | "cancelled";
+export type EventStatus = "published" | "draft" | "cancelled" | "archived";
 export type SignupStatus = "going" | "waitlist" | "cancelled";
 export type PostStatus = "published" | "scheduled" | "draft" | "archived";
 
@@ -11,7 +11,7 @@ export type SVEvent = {
   taken: number;
 };
 export type Signup = {
-  id: string; eventId: string; name: string; email: string; phone: string;
+  id: string; ticket: number; eventId: string; name: string; email: string; phone: string;
   guest: string; status: SignupStatus; attended: boolean; createdAt: string;
 };
 export type Post = {

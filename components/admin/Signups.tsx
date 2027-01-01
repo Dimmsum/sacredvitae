@@ -5,7 +5,7 @@ import type { Signup, SVEvent } from "@/lib/types";
 import { Studio, Table, downloadCsv } from "@/components/AdminChrome";
 import { Chips, Confirm, Field, Status } from "@/components/ui";
 import { useAction } from "@/components/useAction";
-import { longDate, stamp, time } from "@/lib/format";
+import { longDate, regNo, stamp, time } from "@/lib/format";
 
 const tabs = ["All", "Going", "Waitlist", "Cancelled"] as const;
 
@@ -16,7 +16,7 @@ export function Signups({ e, all }: { e: SVEvent; all: Signup[] }) {
   const [panel, setPanel] = useState<"add" | "email" | null>(null);
   const [dialog, setDialog] = useState<{ kind: "remove" | "force"; s: Signup } | null>(null);
   const count = (status: Signup["status"]) => all.filter((s) => s.status === status).length;
-  const list = all.filter((s) => (tab === "All" || s.status === tab.toLowerCase()) && `${s.name} ${s.email} ${s.phone} ${s.guest}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const list = all.filter((s) => (tab === "All" || s.status === tab.toLowerCase()) && `${regNo(s.ticket)} ${s.name} ${s.email} ${s.phone} ${s.guest}`.toLowerCase().includes(q.trim().toLowerCase()));
 
   async function add(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -35,10 +35,10 @@ export function Signups({ e, all }: { e: SVEvent; all: Signup[] }) {
   };
 
   return (
-    <Studio title={e.title} accent="sign-ups" sub={`${longDate(e.date)} · ${e.taken} of ${e.capacity} spots taken · ${count("waitlist")} waiting`}
+    <Studio title={e.title} accent="sign-ups" sub={`${longDate(e.date)} · ${e.taken} of ${e.capacity} spots taken (guests included) · ${all.filter((s) => s.status === "waitlist").reduce((n, s) => n + (s.guest ? 2 : 1), 0)} waiting`}
       actions={<>
-        <button type="button" className="btn-o sm" aria-expanded={panel === "add"} onClick={() => setPanel(panel === "add" ? null : "add")}>Add someone</button>
-        <button type="button" className="btn-o sm" onClick={() => downloadCsv(`${e.slug}-signups.csv`, [["Name", "Email", "Phone", "Guest", "Status", "Attended", "Signed up"], ...all.map((s) => [s.name, s.email, s.phone, s.guest, s.status, s.attended ? "yes" : "no", stamp(s.createdAt)])])}>Download list</button>
+        {e.status !== "cancelled" && e.status !== "archived" && <button type="button" className="btn-o sm" aria-expanded={panel === "add"} onClick={() => setPanel(panel === "add" ? null : "add")}>Add someone</button>}
+        <button type="button" className="btn-o sm" onClick={() => downloadCsv(`${e.slug}-signups.csv`, [["Registration", "Name", "Email", "Phone", "Guest", "Status", "Attended", "Signed up"], ...all.map((s) => [regNo(s.ticket), s.name, s.email, s.phone, s.guest, s.status, s.attended ? "yes" : "no", stamp(s.createdAt)])])}>Download list</button>
         <button type="button" className="btn sm" aria-expanded={panel === "email"} disabled={!count("going") && !count("waitlist")} onClick={() => setPanel(panel === "email" ? null : "email")}>Email attendees</button>
       </>}>
       {panel === "add" && (
@@ -67,13 +67,14 @@ export function Signups({ e, all }: { e: SVEvent; all: Signup[] }) {
         </form>
       )}
       <Chips options={tabs} value={tab} onChange={setTab} />
-      <div style={{ maxWidth: 420 }}><Field label="Find a person"><input className="fi" type="search" value={q} onChange={(x) => setQ(x.target.value)} placeholder="Name, email or phone" /></Field></div>
-      <Table head={["Name", "Email", "Phone", "Guest", "Status", "Attended", ""]} empty="No one matches yet." rows={list.map((s) => ({ key: s.id, cells: [
+      <div style={{ maxWidth: 420 }}><Field label="Find a person"><input className="fi" type="search" value={q} onChange={(x) => setQ(x.target.value)} placeholder="Number, name, email or phone" /></Field></div>
+      <Table head={["Registration", "Name", "Email", "Phone", "Guest", "Status", "Attended", ""]} empty="No one matches yet." rows={list.map((s) => ({ key: s.id, cells: [
+        <strong key="t" style={{ whiteSpace: "nowrap" }}>{regNo(s.ticket)}</strong>,
         <div key="n"><strong>{s.name}</strong><br /><span className="hint">{stamp(s.createdAt)}</span></div>, s.email, s.phone || "–", s.guest || "–", <Status key="s" s={s.status} />,
         s.status === "going" ? <input key={`a-${s.attended}`} type="checkbox" aria-label={`${s.name} attended`} style={{ width: 22, height: 22 }} defaultChecked={s.attended} onChange={(x) => run(setAttended(s.id, x.target.checked), { quiet: true })} /> : "–",
         <div key="r" className="row" style={{ flexWrap: "nowrap" }}>
-          {s.status === "waitlist" && e.status !== "cancelled" && <button type="button" className="textbtn" disabled={busy} onClick={() => give(s)}>Give a spot</button>}
-          {s.status === "cancelled" && e.status !== "cancelled" && <button type="button" className="textbtn" disabled={busy} onClick={() => run(admitSignup(s.id, false))}>Restore</button>}
+          {s.status === "waitlist" && e.status !== "cancelled" && e.status !== "archived" && <button type="button" className="textbtn" disabled={busy} onClick={() => give(s)}>Give a spot</button>}
+          {s.status === "cancelled" && e.status !== "cancelled" && e.status !== "archived" && <button type="button" className="textbtn" disabled={busy} onClick={() => run(admitSignup(s.id, false))}>Restore</button>}
           {s.status !== "cancelled" && <button type="button" className="textbtn" onClick={() => setDialog({ kind: "remove", s })}>Remove</button>}
         </div>,
       ] }))} />

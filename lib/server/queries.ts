@@ -17,7 +17,7 @@ const postCols = sql`
   coalesce(publish_on::text, '') as date, cover, status, featured`;
 
 const signupCols = sql`
-  id, event_id as "eventId", name, email, phone, guest_name as guest, status, attended,
+  id, ticket_no::int as ticket, event_id as "eventId", name, email, phone, guest_name as guest, status, attended,
   to_json(created_at)#>>'{}' as "createdAt"`;
 
 export const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -39,8 +39,9 @@ export const livePosts = () =>
 
 export async function bookingByToken(token: string) {
   if (!isUuid(token)) return undefined;
-  const [b] = await sql<{ status: string; title: string; slug: string; date: string }[]>`
-    select s.status, e.title, e.slug, e.event_date::text as date
+  const [b] = await sql<{ status: string; title: string; slug: string; date: string; start: string; venue: string; eventStatus: string; ticket: number; name: string; guest: string }[]>`
+    select s.status, s.ticket_no::int as ticket, s.name, s.guest_name as guest, e.title, e.slug, e.status as "eventStatus",
+      coalesce(e.event_date::text, '') as date, coalesce(to_char(e.start_time, 'HH24:MI'), '') as start, e.venue
     from signups s join events e on e.id = s.event_id where s.cancel_token = ${token}`;
   return b;
 }

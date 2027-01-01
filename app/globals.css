@@ -163,3 +163,16 @@ main.studio { padding-bottom: 110px; }
 .searchbtn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid rgba(252,248,238,.5); }
 .sv .searchbtn { color: #FCF8EE; }
 @media (max-width: 600px) { .searchbtn { display: none; } }
+
+/* Tickets */
+.ticket { display: flex; flex-wrap: wrap; background: #FFFFFF; border: 1px solid rgba(18,20,18,.2); width: 100%; max-width: 640px; text-align: left; }
+.ticket-main { flex: 2 1 280px; padding: 28px; display: flex; flex-direction: column; gap: 12px; }
+.ticket-stub { flex: 1 1 180px; padding: 28px; display: flex; flex-direction: column; justify-content: center; gap: 8px; border-left: 2px dashed rgba(18,20,18,.25); }
+.ticket-no { font: 400 34px/1.1 'Instrument Serif', Georgia, serif; white-space: nowrap; }
+@media (max-width: 520px) { .ticket-stub { border-left: 0; border-top: 2px dashed rgba(18,20,18,.25); } }
+@media print { header, footer, .noprint { display: none !important; } .ticket { break-inside: avoid; } }
+
+/* Expandable studio rows */
+.tbl tr.expands { cursor: pointer; }
+.tbl tr.detail > td { background: #FCF8EE; padding: 20px 16px; }
+.rowtoggle { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 44px; }

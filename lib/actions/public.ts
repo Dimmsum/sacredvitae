@@ -21,7 +21,7 @@ const Registration = z.object({
   website: z.string().max(0).default(""),
 });
 
-export type RegisterResult = { ok: true; status: "going" | "waitlist"; email: string; token: string } | { ok: false; error: string };
+export type RegisterResult = { ok: true; status: "going" | "waitlist"; email: string; token: string; ticket: number; name: string; guest: string } | { ok: false; error: string };
 
 export async function registerForEvent(input: unknown): Promise<RegisterResult> {
   const p = Registration.safeParse(input);
@@ -30,10 +30,11 @@ export async function registerForEvent(input: unknown): Promise<RegisterResult> 
   const e = await publicEvent(p.data.slug);
   if (!e) return { ok: false, error: "That event is not open for sign-ups." };
   try {
-    const r = await book(e.id, { name: `${p.data.first} ${p.data.last}`, email: p.data.email, phone: p.data.phone, guest: p.data.guest }, "web");
+    const name = `${p.data.first} ${p.data.last}`;
+    const r = await book(e.id, { name, email: p.data.email, phone: p.data.phone, guest: p.data.guest }, "web");
     after(() => deliver(r.emailIds));
     revalidatePath("/", "layout");
-    return { ok: true, status: r.status, email: r.email, token: r.token };
+    return { ok: true, status: r.status, email: r.email, token: r.token, ticket: r.ticket, name, guest: p.data.guest };
   } catch (err) {
     if (err instanceof BookingError) return { ok: false, error: err.message };
     throw err;

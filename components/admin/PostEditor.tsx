@@ -1,10 +1,10 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { savePost } from "@/lib/actions/admin";
+import { deletePost, savePost } from "@/lib/actions/admin";
 import type { Post, PostStatus } from "@/lib/types";
 import { Studio } from "@/components/AdminChrome";
-import { Field, Photo } from "@/components/ui";
+import { Confirm, Field, Photo } from "@/components/ui";
 import { UploadButton } from "@/components/upload";
 import { useAction, useUnsaved } from "@/components/useAction";
 import { TOPICS } from "@/lib/format";
@@ -15,6 +15,7 @@ export function PostEditor({ initial }: { initial: Post }) {
   const { run, busy, toast } = useAction();
   const [p, setP] = useState(initial);
   const [saved, setSaved] = useState(initial);
+  const [asking, setAsking] = useState(false);
   const dirty = JSON.stringify(p) !== JSON.stringify(saved);
   useUnsaved(dirty);
   const set = <K extends keyof Post>(k: K, v: Post[K]) => setP((x) => ({ ...x, [k]: v }));
@@ -36,6 +37,7 @@ export function PostEditor({ initial }: { initial: Post }) {
   return (
     <Studio title={initial.id ? "Edit story" : "Write a story"} sub={`Status: ${saved.status}.${dirty ? " You have unsaved changes." : ""}`}
       actions={<>
+        {p.id && <button type="button" className="textbtn" disabled={busy} onClick={() => setAsking(true)}>Delete</button>}
         {p.id && saved.status !== "archived" && <button type="button" className="btn-o sm" disabled={busy} onClick={() => save("archived", "list")}>Archive</button>}
         <button type="button" className="btn-o sm" disabled={busy} onClick={() => save("draft")}>{live ? "Unpublish" : "Save draft"}</button>
         <button type="button" className="btn-o sm" disabled={busy} onClick={() => save(saved.status, "preview")}>{live ? "Save and preview" : "Preview"}</button>
@@ -60,6 +62,7 @@ export function PostEditor({ initial }: { initial: Post }) {
           </div>
         </div>
       </div>
+      {asking && <Confirm title="Delete this story?" text={`“${saved.title}” is removed for good.`} action="Delete story" onClose={() => setAsking(false)} onConfirm={async () => { if (await run(deletePost(p.id))) { setSaved(p); router.replace("/admin/journal"); } }} />}
     </Studio>
   );
 }

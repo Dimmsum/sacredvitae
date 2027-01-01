@@ -23,9 +23,9 @@ Signed off 31 December 2026. No earlier written requirements existed; these come
 
 ## Admin features
 - **M1** Overview: upcoming events, spots booked, waitlists, drafts, latest sign-ups, [New] unread messages and recent activity.
-- **M2** Events: create, edit, preview, publish, unpublish, feature, cancel (emails attendees) and add past photos. [New] Duplicate and delete.
-- **M3** Sign-ups: add, remove, mark attendance, search, export CSV and email attendees. [New] Restore a cancelled booking, move someone off the waitlist and write your own message.
-- **M4** Journal: draft, preview, schedule, publish, archive, restore and feature. [New] Permanent delete of archived stories.
+- **M2** Events: create, edit, preview, publish, unpublish, feature, cancel (emails attendees) and add past photos. [New] Duplicate, archive, restore and delete. Upcoming events with sign-ups must be cancelled before they can be archived or deleted.
+- **M3** Sign-ups: every booking has a registration number and a ticket page; events expand in the list to show who is coming. add, remove, mark attendance, search, export CSV and email attendees. [New] Restore a cancelled booking, move someone off the waitlist and write your own message.
+- **M4** Journal: draft, preview, schedule, publish, archive, restore and feature. [New] Permanent delete of any story.
 - **M5** Writing editor like Google Docs: styles and headings, fonts, size, bold, italic, underline, strikethrough, colour, highlight, alignment, lists, quotes, links, images and undo/redo.
 - **M6**, **M7** Dropped for now: home page photos and page content are fixed in the code. Only events and the journal are edited in the studio.
 - **M8** People: list, export and permanently delete a person's details.

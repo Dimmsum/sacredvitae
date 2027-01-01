@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 import { sql, type Db } from "./db";
-import { longDate, time } from "../format";
+import { longDate, regNo, time } from "../format";
 
 export type Draft = { to: string; subject: string; body: string; kind: string; eventId?: string | null };
 type EventInfo = { id: string; title: string; date: string; start: string; venue: string };
@@ -8,15 +8,17 @@ type EventInfo = { id: string; title: string; date: string; start: string; venue
 const siteUrl = () => (process.env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 const when = (e: EventInfo) => `${longDate(e.date)}${e.start ? ` at ${time(e.start)}` : ""}${e.venue ? `, ${e.venue}` : ""}`;
 
-export function bookingEmail(kind: "confirmation" | "waitlist" | "promoted" | "cancelled_booking", e: EventInfo, p: { name: string; email: string; token: string }): Draft {
+export function bookingEmail(kind: "confirmation" | "waitlist" | "promoted" | "cancelled_booking", e: EventInfo, p: { name: string; email: string; token: string; ticket: number; guest: string }): Draft {
   const link = `${siteUrl()}/cancel/${p.token}`;
+  const going = kind === "confirmation" || kind === "promoted";
+  const details = `Registration number: ${regNo(p.ticket)}${p.guest ? `\nFor you and your guest, ${p.guest}` : ""}${going ? `\nYour ticket: ${siteUrl()}/ticket/${p.token}` : ""}`;
   const [subject, line] = {
     confirmation: [`Your spot for ${e.title} is saved`, `Your spot is saved. Can't make it? Free it up here: ${link}`],
     waitlist: [`You are on the waitlist for ${e.title}`, `We will email you if a spot opens. To leave the waitlist: ${link}`],
     promoted: [`A spot opened up for ${e.title}`, `You are off the waitlist and in. Can't make it? Free your spot here: ${link}`],
     cancelled_booking: [`Your spot for ${e.title} is released`, "Your booking has been cancelled. We hope to see you another time."],
   }[kind];
-  return { to: p.email, subject, body: `Hi ${p.name},\n\n${e.title}\n${when(e)}\n\n${line}\n\nSacred Vitae`, kind, eventId: e.id };
+  return { to: p.email, subject, body: `Hi ${p.name},\n\n${e.title}\n${when(e)}\n\n${details}\n\n${line}\n\nSacred Vitae`, kind, eventId: e.id };
 }
 
 /** Records emails. Pass the transaction so an email only exists if the change it describes was saved. */
