@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { Site } from "@/lib/types";
+import { contact } from "@/lib/content";
 import { Icon } from "./Icon";
 
 export function SiteHeader({ overlay }: { overlay?: boolean }) {
@@ -29,7 +29,7 @@ export function HeaderUnlessHome() {
 }
 
 /** The landing page has its own footer design. */
-function HomeFooter({ site }: { site: Site }) {
+function HomeFooter() {
   return (
     <footer className="homefoot">
       <div className="wrap top">
@@ -45,21 +45,21 @@ function HomeFooter({ site }: { site: Site }) {
       </div>
       <div className="wrap base">
         <p>© {new Date().getFullYear()} Sacred Vitae. All rights reserved.</p>
-        {site.instagram && <p>Instagram · {site.instagram}</p>}
+        {contact.instagram && <p>Instagram · {contact.instagram}</p>}
       </div>
     </footer>
   );
 }
 
-export function SiteFooter({ site }: { site: Site }) {
+export function SiteFooter() {
   const home = usePathname() === "/";
-  if (home) return <HomeFooter site={site} />;
+  if (home) return <HomeFooter />;
   return (
     <footer className="foot">
       <div className="wrap inner">
         <div className="stack">
           <p className="h2">Come move <em>with us.</em></p>
-          <p className="contact"><a href={`mailto:${site.email}`}>{site.email}</a><span>{site.phone}</span><span>{site.instagram}</span></p>
+          <p className="contact">{contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}{contact.phone && <span>{contact.phone}</span>}{contact.instagram && <span>{contact.instagram}</span>}</p>
         </div>
         <Link className="btn-l" href="/events">See what&rsquo;s on</Link>
       </div>

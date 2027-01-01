@@ -19,14 +19,14 @@ export const auth = betterAuth({
   },
 });
 
-const allowlist = () => (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+export const adminEmails = () => (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 
 /** The signed-in admin's email, or null. An empty allowlist lets nobody in. */
 export const adminState = cache(async () => {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return { signedIn: false as const, admin: null };
   const email = session.user.emailVerified ? session.user.email.toLowerCase() : null;
-  return { signedIn: true as const, admin: email && allowlist().includes(email) ? email : null };
+  return { signedIn: true as const, admin: email && adminEmails().includes(email) ? email : null };
 });
 
 /** Call at the top of every admin page and admin action. Layouts alone are not a security boundary. */

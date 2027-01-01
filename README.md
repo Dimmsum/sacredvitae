@@ -23,7 +23,7 @@ The studio needs `ADMIN_EMAILS`, `BETTER_AUTH_SECRET` and a Google OAuth client.
 1. `supabase init` (once), `supabase link`, then `supabase db push` to apply `supabase/migrations`.
 2. Set `DATABASE_URL` to the **Transaction pooler** connection string.
 3. On the host, set `ADMIN_EMAILS`, `BETTER_AUTH_SECRET` (a new one), `BETTER_AUTH_URL` and `SITE_URL` (both the site's address), the two Google values, and `GMAIL_USER` with `GMAIL_APP_PASSWORD` if email should be delivered. Add `https://<your-site>/api/auth/callback/google` to the OAuth client.
-4. Fill in the Site screen in the studio. The sample content is never seeded into Supabase.
+4. Publish events and stories in the studio. The sample content is never seeded into Supabase.
 
 Row level security is on with no policies, so Supabase's public API cannot read any table. The app connects from the server only. Any new table needs `enable row level security` in its migration.
 
@@ -32,6 +32,7 @@ Row level security is on with no policies, so Supabase's public API cannot read 
 | Path | What is there |
 | --- | --- |
 | `app/(site)` | Visitor pages |
+| `lib/content.ts` | Fixed site details: founder name, contact details, home photo strip |
 | `app/admin/(studio)` | Owner studio |
 | `lib/actions` | Everything that changes data |
 | `lib/server` | Database, booking rules, email, access check |

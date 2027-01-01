@@ -1,6 +1,5 @@
 /* Landing page, from the Home board of the design canvas. Scoped so other pages are untouched. */
-.home .hero { min-height: max(100svh, 640px); }
-@media (min-width: 900px) { .home .hero { min-height: clamp(640px, 100svh, 960px); } }
+.home .hero { min-height: 860px; }
 .home .hero .shade { background: radial-gradient(ellipse 62% 58% at 50% 52%, rgba(31,20,48,.7) 0%, rgba(31,20,48,.46) 62%, rgba(31,20,48,.36) 100%), linear-gradient(180deg, rgba(31,20,48,.5) 0%, rgba(31,20,48,0) 24%, rgba(31,20,48,0) 72%, rgba(31,20,48,.6) 100%); }
 .home .sitehead .logo img { width: 56px; height: 56px; }
 .home .sitehead .logo span { font-size: 28px; }

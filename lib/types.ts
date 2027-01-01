@@ -18,12 +18,5 @@ export type Post = {
   id: string; slug: string; title: string; preview: string; bodyHtml: string; topic: string; author: string;
   date: string; cover: string; status: PostStatus; featured: boolean;
 };
-export type Moment = { id: string; src: string; caption: string; show: boolean };
-export type Site = {
-  headline: string; subline: string; heroImage: string;
-  founder: string; intro: string; story: string; portrait: string;
-  values: { title: string; text: string }[];
-  email: string; phone: string; instagram: string; privacy: string;
-};
 export type Message = { id: string; name: string; email: string; message: string; status: "new" | "read" | "archived"; createdAt: string };
 export type Email = { id: string; to: string; subject: string; body: string; kind: string; status: string; error: string | null; createdAt: string };

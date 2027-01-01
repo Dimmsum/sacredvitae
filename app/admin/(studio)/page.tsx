@@ -2,12 +2,13 @@ import Link from "next/link";
 import { Studio, Table } from "@/components/AdminChrome";
 import { Reveal } from "@/components/ui";
 import { requireAdmin } from "@/lib/server/auth";
-import { getSite, overview } from "@/lib/server/queries";
+import { overview } from "@/lib/server/queries";
+import { founder } from "@/lib/content";
 import { shortDate, stamp, TIME_ZONE } from "@/lib/format";
 
 export default async function Overview() {
   await requireAdmin();
-  const [o, site] = await Promise.all([overview(), getSite()]);
+  const o = await overview();
   const stats = [
     [o.events.length, "Upcoming events", "/admin/events"],
     [o.events.reduce((n, e) => n + e.taken, 0), "Spots booked", "/admin/events"],
@@ -17,7 +18,7 @@ export default async function Overview() {
   ] as const;
   const h = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: TIME_ZONE }).format(new Date()));
   return (
-    <Studio title={`Good ${h < 12 ? "morning" : h < 17 ? "afternoon" : "evening"},`} accent={`${site.founder || "friend"}.`} sub="Here is what is happening."
+    <Studio title={`Good ${h < 12 ? "morning" : h < 17 ? "afternoon" : "evening"},`} accent={`${founder}.`} sub="Here is what is happening."
       actions={<><Link className="btn sm" href="/admin/events/new">New event</Link><Link className="btn-o sm" href="/admin/journal/new">New story</Link></>}>
       {o.failed > 0 && <p className="st wait" style={{ alignSelf: "flex-start" }}><Link href="/admin/messages?tab=emails">{o.failed} email(s) failed to send. Review them.</Link></p>}
       <div className="stats">{stats.map(([n, l, href], i) => <Reveal key={l} i={i}><Link href={href} className="card stat" style={{ gap: 6, textDecoration: "none" }}><b>{n}</b><span className="small">{l}</span></Link></Reveal>)}</div>

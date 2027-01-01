@@ -1,6 +1,5 @@
 // Sample content for local development. Refuses to run on anything but localhost,
 // and refuses to overwrite a database that already has content.
-import { readFileSync } from "node:fs";
 import postgres from "postgres";
 
 const url = process.env.DATABASE_URL;
@@ -11,7 +10,7 @@ const sql = postgres(url);
 const day = (offset) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Jamaica" }).format(Date.now() + offset * 864e5);
 const photo = (n) => `/photos/${n}.jpg`;
 
-const [{ count }] = await sql`select (select count(*) from events) + (select count(*) from posts) + (select count(*) from site_settings) as count`;
+const [{ count }] = await sql`select (select count(*) from events) + (select count(*) from posts) as count`;
 if (Number(count) > 0) {
   console.log("Database already has content; nothing seeded.");
   await sql.end();
@@ -39,23 +38,7 @@ const posts = [
   ["hydration-draft", "Water, fruit and easy evenings", "Nutrition", "A draft about simple habits.", "together", 0, "draft", false],
 ];
 
-const site = {
-  headline: "A softer way to wellness.",
-  subline: "Stories, gatherings and small steps towards a healthier, happier you.",
-  heroImage: photo("hero"), founder: "Kyra", portrait: "",
-  intro: "I started Sacred Vitae to make room for slower, kinder ways of looking after ourselves. No pressure and no perfect routine.",
-  story: readFileSync(new URL("./about-story.txt", import.meta.url), "utf8").trim(),
-  values: [
-    { title: "Move gently", text: "Start where you are. Every body and every level is welcome." },
-    { title: "Gather often", text: "Wellness is easier with good company beside you." },
-    { title: "Keep it real", text: "Honest stories and simple habits you can actually keep." },
-  ],
-  email: "hello@example.com", phone: "876 000 0000", instagram: "@sacredvitae.demo",
-  privacy: "Your name, email, phone number and any guest name you give when you save a spot, and anything you send us through the contact form.",
-};
-
 await sql.begin(async (tx) => {
-  await tx`insert into site_settings (content) values (${tx.json(site)})`;
   for (const [slug, title, kind, blurb, about, bring, offset, start, end, venue, price, capacity, cover, featured, guests, past] of events) {
     const [{ id }] = await tx`insert into events (slug,title,kind,blurb,about,bring,event_date,start_time,end_time,venue,price,capacity,cover,featured,allow_guests,status)
       values (${slug},${title},${kind},${blurb},${about},${bring},${day(offset)},${start},${end},${venue},${price},${capacity},${photo(cover)},${featured},${guests},'published') returning id`;
@@ -65,8 +48,6 @@ await sql.begin(async (tx) => {
     await tx`insert into posts (slug,title,topic,preview,body_html,author,publish_on,cover,status,featured)
       values (${slug},${title},${topic},${preview},${body},'Kyra',${day(offset)},${photo(cover)},${status},${featured})`;
   }
-  const moments = [["sunset", "golden hour"], ["friends", "good company"], ["lead", "rooftop flow"], ["reach", "reach"], ["together", "in sync"], ["crew", "the crew"], ["mats", "hold it..."], ["still", "breathe"], ["sky", "that sky"]];
-  for (const [i, [n, caption]] of moments.entries()) await tx`insert into moments (src, caption, position) values (${photo(n)}, ${caption}, ${i})`;
 });
 console.log("Seeded sample content (no sign-ups or messages).");
 await sql.end();

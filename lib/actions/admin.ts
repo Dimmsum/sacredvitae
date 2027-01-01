@@ -317,75 +317,7 @@ export async function uploadImage(form: FormData): Promise<Result<{ src: string 
   return { ok: true, src: `/api/media/${r.id}`, message: "Uploaded." };
 }
 
-export async function addMoment(src: string, caption: string): Promise<Result<{ id: string }>> {
-  const actor = await requireAdmin();
-  const p = z.object({ src: image.min(1), caption: text(60) }).safeParse({ src, caption });
-  if (!p.success) return invalid(p.error);
-  return guard(async () => {
-    const [r] = await sql`insert into moments (src, caption, position)
-      values (${p.data.src}, ${p.data.caption}, (select coalesce(min(position), 0) - 1 from moments)) returning id`;
-    await log(sql, actor, "Added a photo");
-    return { ok: true, id: r.id, message: "Photo added." };
-  });
-}
-
-export async function updateMoment(momentId: string, patch: { caption?: string; show?: boolean }): Promise<Result> {
-  await requireAdmin();
-  const p = z.object({ id, caption: text(60).optional(), show: z.boolean().optional() }).safeParse({ id: momentId, ...patch });
-  if (!p.success) return invalid(p.error);
-  return guard(async () => {
-    await sql`update moments set caption = coalesce(${p.data.caption ?? null}, caption), visible = coalesce(${p.data.show ?? null}, visible) where id = ${p.data.id}`;
-    return { ok: true, message: "Saved." };
-  });
-}
-
-export async function moveMoment(momentId: string, by: -1 | 1): Promise<Result> {
-  await requireAdmin();
-  if (!id.safeParse(momentId).success) return fail("Unknown photo.");
-  return guard(async () => {
-    await sql.begin(async (tx) => {
-      const ids = (await tx`select id from moments order by position, created_at desc for update`).map((r) => r.id as string);
-      const i = ids.indexOf(momentId);
-      const j = i + (by === 1 ? 1 : -1);
-      if (i < 0 || j < 0 || j >= ids.length) return;
-      [ids[i], ids[j]] = [ids[j], ids[i]];
-      for (const [position, m] of ids.entries()) await tx`update moments set position = ${position} where id = ${m}`;
-    });
-    return { ok: true, message: "Order saved." };
-  });
-}
-
-export async function deleteMoment(momentId: string): Promise<Result> {
-  const actor = await requireAdmin();
-  if (!id.safeParse(momentId).success) return fail("Unknown photo.");
-  return guard(async () => {
-    await sql`delete from moments where id = ${momentId}`;
-    await log(sql, actor, "Deleted a photo");
-    return { ok: true, message: "Photo deleted." };
-  });
-}
-
-/* ---------- Site content, people, messages ---------- */
-
-const SiteInput = z.object({
-  headline: text(120).min(1), subline: text(300), heroImage: image,
-  founder: text(80), intro: text(300), story: text(5000), portrait: image,
-  values: z.array(z.object({ title: text(80), text: text(400) })).max(8),
-  email: z.union([z.literal(""), z.string().trim().max(200).pipe(z.email())]),
-  phone: text(40), instagram: text(60), privacy: text(5000),
-});
-
-export async function saveSite(input: unknown): Promise<Result> {
-  const actor = await requireAdmin();
-  const p = SiteInput.safeParse(input);
-  if (!p.success) return invalid(p.error);
-  return guard(async () => {
-    await sql`insert into site_settings (content) values (${sql.json(p.data)})
-      on conflict (id) do update set content = excluded.content, updated_at = now()`;
-    await log(sql, actor, "Updated site content");
-    return { ok: true, message: "Changes are live." };
-  });
-}
+/* ---------- People, messages ---------- */
 
 export async function deletePerson(email: string): Promise<Result> {
   const actor = await requireAdmin();

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { SignOutButton } from "@/components/AuthButtons";
 import { noOrphan } from "@/lib/format";
 
-const nav = [["Overview", "/admin"], ["Events", "/admin/events"], ["Journal", "/admin/journal"], ["Photos", "/admin/photos"], ["People", "/admin/people"], ["Messages", "/admin/messages"], ["Site", "/admin/site"]];
+const nav = [["Overview", "/admin"], ["Events", "/admin/events"], ["Journal", "/admin/journal"], ["People", "/admin/people"], ["Messages", "/admin/messages"]];
 
 export function AdminHeader({ email, unread }: { email: string; unread: number }) {
   const path = usePathname();

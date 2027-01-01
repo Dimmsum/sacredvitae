@@ -6,7 +6,8 @@ import { sql } from "../server/db";
 import { book, BookingError, cancelBooking } from "../server/bookings";
 import { deliver, queueEmails } from "../server/email";
 import { allow } from "../server/limit";
-import { getSite, isUuid, publicEvent } from "../server/queries";
+import { isUuid, publicEvent } from "../server/queries";
+import { adminEmails } from "../server/auth";
 
 const line = (max: number) => z.string().trim().min(1).max(max).regex(/^[^\r\n]*$/);
 
@@ -65,10 +66,9 @@ export async function sendMessage(input: unknown): Promise<{ ok: boolean; error?
   if (!(await allow("contact", 5, 10))) return { ok: false, error: "Too many tries. Please wait a few minutes." };
   const { name, message } = p.data;
   const email = p.data.email.toLowerCase();
-  const { email: owner } = await getSite();
   const ids = await sql.begin(async (tx) => {
     await tx`insert into contact_messages (name, email, message) values (${name}, ${email}, ${message})`;
-    return owner ? queueEmails(tx, [{ to: owner, kind: "contact", subject: `New message from ${name}`, body: `${name} <${email}> wrote:\n\n${message}` }]) : [];
+    return queueEmails(tx, adminEmails().map((to) => ({ to, kind: "contact" as const, subject: `New message from ${name}`, body: `${name} <${email}> wrote:\n\n${message}` })));
   });
   after(() => deliver(ids));
   revalidatePath("/admin", "layout");

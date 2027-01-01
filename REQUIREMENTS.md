@@ -10,7 +10,7 @@ Signed off 31 December 2026. No earlier written requirements existed; these come
 - **D5** Sample content can be loaded locally, and is never loaded into production automatically.
 
 ## Visitors
-- **V1** View published events, live journal stories, photos and site content.
+- **V1** View published events, live journal stories and the fixed pages from the design.
 - **V2** Register for an event without an account, with one guest where allowed.
 - **V3** No overbooking. A full event goes to a waitlist, if enabled, and each email can book once per event.
 - **V4** Cancel through a private link. The next person on the waitlist who fits moves up.
@@ -27,8 +27,7 @@ Signed off 31 December 2026. No earlier written requirements existed; these come
 - **M3** Sign-ups: add, remove, mark attendance, search, export CSV and email attendees. [New] Restore a cancelled booking, move someone off the waitlist and write your own message.
 - **M4** Journal: draft, preview, schedule, publish, archive, restore and feature. [New] Permanent delete of archived stories.
 - **M5** Writing editor like Google Docs: styles and headings, fonts, size, bold, italic, underline, strikethrough, colour, highlight, alignment, lists, quotes, links, images and undo/redo.
-- **M6** Photos: upload, caption, show or hide, delete, [New] reorder.
-- **M7** Site content: home, about, values, contact details and privacy notice.
+- **M6**, **M7** Dropped for now: home page photos and page content are fixed in the code. Only events and the journal are edited in the studio.
 - **M8** People: list, export and permanently delete a person's details.
 - **M9** [New] Message inbox and a log of every email.
 

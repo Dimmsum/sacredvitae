@@ -1,6 +1,6 @@
 import { sql } from "./db";
 import { today } from "../format";
-import type { Email, Message, Moment, Post, Signup, Site, SVEvent } from "../types";
+import type { Email, Message, Post, Signup, SVEvent } from "../types";
 
 const eventCols = sql`
   e.id, e.slug, e.title, e.kind, e.blurb, e.about, e.bring,
@@ -37,16 +37,6 @@ export const livePosts = () =>
     where status = 'published' or (status = 'scheduled' and publish_on <= ${today()})
     order by publish_on desc, created_at desc`;
 
-export const visibleMoments = () =>
-  sql<Moment[]>`select id, src, caption, visible as show from moments where visible order by position, created_at desc`;
-
-const emptySite: Site = { headline: "Sacred Vitae", subline: "", heroImage: "", founder: "", intro: "I started Sacred Vitae to make room for slower, kinder ways of looking after ourselves. No pressure and no perfect routine.", story: "", portrait: "", values: [], email: "", phone: "", instagram: "", privacy: "" };
-
-export async function getSite(): Promise<Site> {
-  const [row] = await sql<{ content: Partial<Site> }[]>`select content from site_settings`;
-  return { ...emptySite, ...row?.content };
-}
-
 export async function bookingByToken(token: string) {
   if (!isUuid(token)) return undefined;
   const [b] = await sql<{ status: string; title: string; slug: string; date: string }[]>`
@@ -73,7 +63,6 @@ export async function postById(id: string) {
   return p;
 }
 
-export const allMoments = () => sql<Moment[]>`select id, src, caption, visible as show from moments order by position, created_at desc`;
 
 export const eventSignups = (eventId: string) =>
   sql<Signup[]>`select ${signupCols} from signups where event_id = ${eventId} order by created_at`;

@@ -52,7 +52,7 @@ export function RegisterForm({ e }: { e: SVEvent }) {
                 <Field label="Email" hint="For your confirmation."><input className="fi" name="email" type="email" required maxLength={200} autoComplete="email" /></Field>
                 <Field label="Phone or WhatsApp" hint="Only for changes to this event."><input className="fi" name="phone" type="tel" required maxLength={40} autoComplete="tel" /></Field>
               </div>
-              {e.guests && <label className="check"><input type="checkbox" checked={guest} onChange={(x) => setGuest(x.target.checked)} /><span>I am bringing a guest</span></label>}
+              {e.guests && <Field label="Bringing a guest?"><select className="fi" value={guest ? "one" : "none"} onChange={(x) => setGuest(x.target.value === "one")}><option value="none">Just me</option><option value="one">Me and 1 guest</option></select></Field>}
               {e.guests && guest && <Field label="Guest name"><input className="fi" name="guest" required maxLength={120} /></Field>}
               <label className="check"><input type="checkbox" name="consent" required /><span>I agree to Sacred Vitae keeping these details to run this event. <Link href="/privacy">Privacy notice</Link></span></label>
               <Honeypot />

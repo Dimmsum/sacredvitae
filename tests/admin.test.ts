@@ -35,7 +35,6 @@ after(async () => {
   await sql`delete from contact_messages where email like ${`%@${tag}.test`}`;
   await sql`delete from events where title like ${`${tag}%`}`;
   await sql`delete from posts where title like ${`${tag}%`}`;
-  await sql`delete from moments where caption = ${tag}`;
   await sql`delete from media where filename like ${`${tag}%`}`;
   await sql`delete from admin_activity where actor = 'test@admin.test'`;
   await sql.end();
@@ -46,7 +45,7 @@ const event = { id: "", title: `${tag} event`, kind: "Class", blurb: "", about: 
 test("every admin action refuses someone who is not an admin", async () => {
   signedIn = false;
   const names = Object.keys(actions);
-  assert.ok(names.length > 20);
+  assert.ok(names.length > 15);
   for (const name of names) await assert.rejects((actions as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[name]("x", "y"), /NOT_ADMIN/, name);
   signedIn = true;
 });
@@ -101,24 +100,13 @@ test("journal: draft stays private, scheduling, publishing, archive and delete",
   await ok(actions.deletePost(made.id));
 });
 
-test("photos: upload checks the real file type, then order, caption and delete", async () => {
+test("uploads: the real file type is checked", async () => {
   const file = (bytes: number[]) => { const f = new FormData(); f.set("file", new File([new Uint8Array(bytes)], `${tag}.jpg`, { type: "image/jpeg" })); return f; };
   assert.equal((await actions.uploadImage(file([60, 115, 118, 103]))).ok, false);
-  const up = await ok(actions.uploadImage(file([0xff, 0xd8, 0xff, 0xe0, 0])));
-  const m = await ok(actions.addMoment(up.src, tag));
-  assert.equal((await q.allMoments())[0].id, m.id);
-  await ok(actions.moveMoment(m.id, 1));
-  assert.equal((await q.allMoments())[1].id, m.id);
-  await ok(actions.updateMoment(m.id, { show: false }));
-  assert.equal((await q.visibleMoments()).some((x) => x.id === m.id), false);
-  await ok(actions.deleteMoment(m.id));
+  await ok(actions.uploadImage(file([0xff, 0xd8, 0xff, 0xe0, 0])));
 });
 
-test("messages, people, site content and overview", async () => {
-  const before = await q.getSite();
-  await ok(actions.saveSite(before));
-  assert.deepEqual(await q.getSite(), before);
-
+test("messages, people and overview", async () => {
   const made = await ok(actions.saveEvent({ ...event, title: `${tag} people` }));
   await book(made.id, { name: "Gone", email: mail("gone"), phone: "1", guest: "" }, "web");
   await book(made.id, { name: "Next", email: mail("next"), phone: "2", guest: "" }, "web");

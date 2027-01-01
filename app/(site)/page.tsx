@@ -4,7 +4,8 @@ import { spotsLabel } from "@/components/Cards";
 import { Icon } from "@/components/Icon";
 import { Photo, Reveal } from "@/components/ui";
 import { pickGathering } from "@/lib/gathering";
-import { getSite, publicEvents, visibleMoments } from "@/lib/server/queries";
+import { publicEvents } from "@/lib/server/queries";
+import { contact, founder, moments } from "@/lib/content";
 import { dayNum, month, noOrphan, time, today, weekday } from "@/lib/format";
 import "./home.css";
 
@@ -15,7 +16,7 @@ const promises = [
 ] as const;
 
 export default async function Home() {
-  const [events, wall, site] = await Promise.all([publicEvents(), visibleMoments(), getSite()]);
+  const events = await publicEvents();
   const gathering = pickGathering(events, today());
   const next = gathering?.event;
   const left = next ? next.capacity - next.taken : 0;
@@ -23,13 +24,12 @@ export default async function Home() {
   return (
     <div className="home">
       <section className="hero">
-        <Photo src={site.heroImage} alt="A rooftop Pilates class in Kingston" className="bg hero-img" label="" />
+        <Photo src="/photos/hero.jpg" alt="A rooftop Pilates class in Kingston with green hills behind" className="bg hero-img" label="" />
         <div className="shade" aria-hidden="true" />
         <SiteHeader overlay />
         <div className="hero-copy hero-in">
-          {/* The last word of the headline is set in italic, as designed. */}
-          <h1 className="display">{site.headline.replace(/\s+\S+$/, "")} <em>{site.headline.match(/\s(\S+)$/)?.[1]}</em></h1>
-          <p className="lede">{noOrphan(site.subline)}</p>
+          <h1 className="display">A softer way<br />to <em>wellness.</em></h1>
+          <p className="lede">Stories, gatherings and small steps towards a healthier, happier&nbsp;you.</p>
           <div className="row" style={{ justifyContent: "center", gap: 14 }}>
             <Link className="btn-l" href="/journal"><Icon name="book" />Read the Journal</Link>
             <Link className="btn-ol" href="/events"><Icon name="calendar" />Upcoming events</Link>
@@ -58,11 +58,11 @@ export default async function Home() {
 
       <section className="duo plum">
         <Reveal className="pane">
-          <h2 className="h2 huge">Hello,<br />I am <em>{site.founder}.</em></h2>
-          <p className="lede">{noOrphan(site.intro)}</p>
+          <h2 className="h2 huge">Hello,<br />I am <em>{founder}.</em></h2>
+          <p className="lede">I started Sacred Vitae to make room for slower, kinder ways of looking after ourselves. No pressure and no perfect&nbsp;routine.</p>
           <Link className="btn-ol" href="/about" style={{ alignSelf: "flex-start" }}>Read my story <Icon name="arrow" /></Link>
         </Reveal>
-        <div className="half zoom portrait"><Photo src={site.portrait || "/photos/portrait.jpg"} alt={`${site.founder}, founder of Sacred Vitae`} position="center 10%" /></div>
+        <div className="half zoom portrait"><Photo src="/photos/portrait.jpg" alt={`${founder}, founder of Sacred Vitae`} position="center 10%" /></div>
       </section>
 
       {next && (
@@ -87,27 +87,25 @@ export default async function Home() {
         </section>
       )}
 
-      {wall.length > 0 && (
-        <section id="moments" className="moments">
-          <Reveal className="wrap head">
-            <div className="stack" style={{ gap: 14 }}>
-              <p className="eyebrow"><Icon name="camera" />Moments</p>
-              <h2 className="h2">You will be in <em>good company.</em></h2>
-            </div>
-            {site.instagram && <p className="body">Tag us to land on the wall: {site.instagram}</p>}
-          </Reveal>
-          <div className="ribbonbox">
-            <div className="ribbon">
-              {[...wall, ...wall].map((m, i) => (
-                <figure key={i} className="pr" aria-hidden={i >= wall.length} style={{ "--r": `${[-2, 1.5, -1, 2, -1.5, 1][i % wall.length % 6]}deg` } as React.CSSProperties}>
-                  <Photo src={m.src} alt={i < wall.length ? m.caption : ""} />
-                  <figcaption className="hand">{m.caption}</figcaption>
-                </figure>
-              ))}
-            </div>
+      <section id="moments" className="moments">
+        <Reveal className="wrap head">
+          <div className="stack" style={{ gap: 14 }}>
+            <p className="eyebrow"><Icon name="camera" />Moments</p>
+            <h2 className="h2">You will be in <em>good company.</em></h2>
           </div>
-        </section>
-      )}
+          {contact.instagram && <p className="body">Tag us to land on the wall: {contact.instagram}</p>}
+        </Reveal>
+        <div className="ribbonbox">
+          <div className="ribbon">
+            {[...moments, ...moments].map((m, i) => (
+              <figure key={i} className="pr" aria-hidden={i >= moments.length} style={{ "--r": `${[-2, 1.5, -1, 2, -1.5, 1][i % moments.length % 6]}deg` } as React.CSSProperties}>
+                <Photo src={m.src} alt={i < moments.length ? m.caption : ""} />
+                <figcaption className="hand">{m.caption}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <section className="duo waiting">
         <Reveal className="pane">
